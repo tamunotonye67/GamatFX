@@ -165,46 +165,46 @@ export default function ClubBuilderPage() {
       <section className="section bg-cream pt-10 pb-4">
         <div className="container-x">
           {userClub ? (
-            <div className="overflow-hidden rounded-3xl border border-brand/40 bg-white p-6 shadow-lg md:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white shadow-md">
-                    <Zap className="h-7 w-7" />
+            <div className="overflow-hidden rounded-3xl border border-brand/40 bg-white p-4 sm:p-6 shadow-lg md:p-8">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 border-b border-line pb-5 sm:pb-6">
+                <div className="flex items-start gap-3.5 sm:items-center sm:gap-4 min-w-0">
+                  <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-md">
+                    <Zap className="h-6 w-6 sm:h-7 sm:w-7" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="chip !py-0.5">{userClub.focus}</span>
-                      <span className={`rounded-full border px-3 py-0.5 text-[10px] font-extrabold uppercase ${getClubLevel(userClub.members.length).tone}`}>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <span className="chip !py-0.5 !text-[10px] whitespace-nowrap">{userClub.focus}</span>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase whitespace-nowrap ${getClubLevel(userClub.members.length).tone}`}>
                         {getClubLevel(userClub.members.length).name}
                       </span>
                     </div>
-                    <h2 className="mt-1 font-display text-2xl font-extrabold text-ink">{userClub.name}</h2>
-                    <p className="text-xs text-muted">"{userClub.tagline}"</p>
+                    <h2 className="mt-1.5 font-display text-xl sm:text-2xl font-extrabold leading-tight text-ink">{userClub.name}</h2>
+                    <p className="mt-0.5 text-xs text-muted leading-relaxed">"{userClub.tagline}"</p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-3">
                   <button
                     onClick={() => setActiveModalClub(userClub)}
-                    className="btn-outline-dark !py-2 !text-xs"
+                    className="btn-outline-dark !justify-center !px-3 !py-2.5 !text-xs whitespace-nowrap"
                   >
-                    <Info className="h-4 w-4" /> View Full Roster
+                    <Info className="h-3.5 w-3.5 shrink-0" /> View Full Roster
                   </button>
                   <button
                     onClick={() => handleLeave(userClub.id)}
-                    className="rounded-xl border border-brand/30 bg-brand-light px-4 py-2 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand/30 bg-brand-light px-3 py-2.5 text-xs font-bold text-brand transition hover:bg-brand hover:text-white whitespace-nowrap"
                   >
-                    <LogOut className="h-4 w-4 inline mr-1" /> Leave Club
+                    <LogOut className="h-3.5 w-3.5 shrink-0" /> Leave Club
                   </button>
                 </div>
               </div>
 
               {/* Roster & Capacity bar */}
-              <div className="mt-6 grid gap-6 md:grid-cols-[1.5fr_1fr]">
+              <div className="mt-5 sm:mt-6 grid gap-6 md:grid-cols-[1.5fr_1fr]">
                 <div>
-                  <div className="flex items-center justify-between text-xs text-muted mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted mb-2">
                     <span className="font-semibold text-ink">Club Capacity ({userClub.members.length} / 10 Members)</span>
-                    <span>{10 - userClub.members.length} spot(s) remaining</span>
+                    <span className="whitespace-nowrap">{10 - userClub.members.length} spot(s) remaining</span>
                   </div>
                   <div className="h-3 w-full overflow-hidden rounded-full bg-line">
                     <div
