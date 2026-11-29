@@ -598,72 +598,82 @@ function ClubModalContent({ club, onClose }: { club: TradingClub; onClose: () =>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm">
       <div className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl border border-line bg-white shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-line p-5 bg-cream/50">
-          <div className="flex items-center gap-3">
+        <div className="flex items-start justify-between gap-3 border-b border-line p-4 sm:p-5 bg-cream/50">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white font-bold shadow"
+              className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl text-white font-bold shadow"
               style={{ backgroundColor: club.color }}
             >
-              <Zap className="h-6 w-6" />
+              <Zap className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-xl font-bold text-ink">{club.name}</h3>
-                <span className={`rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold uppercase ${getClubLevel(club.members.length).tone}`}>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-display text-base sm:text-xl font-bold leading-snug text-ink">
+                {club.name}
+              </h3>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-extrabold uppercase whitespace-nowrap shrink-0 ${getClubLevel(club.members.length).tone}`}>
                   Lvl {getClubLevel(club.members.length).level}
                 </span>
+                <p className="text-[11px] sm:text-xs text-muted font-medium">
+                  {club.focus} · {club.members.length}/10 Members
+                </p>
               </div>
-              <p className="text-xs text-muted font-medium">{club.focus} · {club.members.length}/10 Members</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="rounded-full p-2 text-muted hover:bg-cream hover:text-ink transition"
+            aria-label="Close club modal"
+            className="shrink-0 rounded-full p-1.5 sm:p-2 text-muted hover:bg-cream hover:text-ink transition cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-line bg-white px-5 pt-2">
+        <div className="grid grid-cols-2 sm:flex border-b border-line bg-white px-3 sm:px-5 pt-1.5">
           <button
             onClick={() => setTab("discussion")}
-            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition ${
+            className={`flex items-center justify-center gap-1.5 border-b-2 px-2 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               tab === "discussion"
                 ? "border-brand text-brand"
                 : "border-transparent text-muted hover:text-ink"
             }`}
           >
-            <MessageSquare className="h-4 w-4" /> Weekly Discussion Room ({messages.length})
+            <MessageSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="sm:hidden">Discussion ({messages.length})</span>
+            <span className="hidden sm:inline">Weekly Discussion Room ({messages.length})</span>
           </button>
           <button
             onClick={() => setTab("roster")}
-            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition ${
+            className={`flex items-center justify-center gap-1.5 border-b-2 px-2 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               tab === "roster"
                 ? "border-brand text-brand"
                 : "border-transparent text-muted hover:text-ink"
             }`}
           >
-            <Users className="h-4 w-4" /> Syndicate Roster ({club.members.length})
+            <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="sm:hidden">Roster ({club.members.length})</span>
+            <span className="hidden sm:inline">Syndicate Roster ({club.members.length})</span>
           </button>
         </div>
 
         {/* Body Content */}
-        <div className="flex-1 overflow-y-auto p-5 text-xs">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 text-xs">
           {tab === "discussion" ? (
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               {/* Discussion Room Banner */}
-              <div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 text-brand">
-                <div className="flex items-center justify-between font-bold text-xs">
-                  <span className="flex items-center gap-1.5 uppercase tracking-wider">
-                    <Flame className="h-4 w-4 text-brand animate-pulse" /> Weekly Strategy & Analysis Room
+              <div className="rounded-2xl border border-brand/30 bg-brand/5 p-3.5 sm:p-4 text-brand">
+                <div className="flex items-center justify-between gap-2 font-bold text-[11px] sm:text-xs">
+                  <span className="flex items-center gap-1.5 uppercase tracking-wider min-w-0">
+                    <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-brand animate-pulse" />
+                    <span className="truncate sm:whitespace-normal">Weekly Strategy Room</span>
                   </span>
-                  <span className="text-[10px] bg-brand text-white px-2 py-0.5 rounded-md font-bold">
+                  <span className="text-[10px] bg-brand text-white px-2.5 py-0.5 rounded-md font-bold whitespace-nowrap shrink-0">
                     Active Session
                   </span>
                 </div>
-                <p className="mt-1 text-slate-700 text-xs">
+                <p className="mt-1.5 text-slate-700 text-xs leading-relaxed">
                   Share market setups, chart breakdowns, and trade reasoning. Respect fellow syndicate members.
                 </p>
               </div>
@@ -875,20 +885,23 @@ function ClubModalContent({ club, onClose }: { club: TradingClub; onClose: () =>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => chatFileRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-brand"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink hover:border-brand whitespace-nowrap cursor-pointer"
                     >
-                      <Image className="h-3.5 w-3.5 text-brand" /> Attach Chart
+                      <Image className="h-3.5 w-3.5 text-brand shrink-0" /> Attach Chart
                     </button>
                     <input ref={chatFileRef} type="file" accept="image/*" onChange={handleImageFile} className="hidden" />
                   </div>
 
-                  <button type="submit" className="btn-primary !py-2 !px-5 !text-xs">
-                    <Send className="h-3.5 w-3.5" /> Post Analysis
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-dark whitespace-nowrap cursor-pointer"
+                  >
+                    <Send className="h-3.5 w-3.5 shrink-0" /> Post Analysis
                   </button>
                 </div>
               </form>
