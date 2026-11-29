@@ -250,14 +250,27 @@ export async function signInSupabaseUser(
     }
 
     if (authData?.user) {
-      // Query user profile from public.accounts
-      const { data: rows, error: dbError } = await supabase
+      // Query user profile from public.accounts by auth user id or case-insensitive email
+      let rows: SupabaseAccountRow | null = null;
+      const { data: byId } = await supabase
         .from("accounts")
         .select("*")
-        .eq("email", cleanEmail)
-        .single();
+        .eq("id", authData.user.id)
+        .limit(1)
+        .maybeSingle();
+      if (byId) {
+        rows = byId as SupabaseAccountRow;
+      } else {
+        const { data: byEmail } = await supabase
+          .from("accounts")
+          .select("*")
+          .ilike("email", cleanEmail)
+          .limit(1)
+          .maybeSingle();
+        if (byEmail) rows = byEmail as SupabaseAccountRow;
+      }
 
-      if (!dbError && rows) {
+      if (rows) {
         // Check if this specific profile is in the deleted tombstone list
         if (typeof window !== "undefined") {
           try {
@@ -275,16 +288,25 @@ export async function signInSupabaseUser(
           } catch {}
         }
 
-        const acc = rowToAccount(rows as SupabaseAccountRow, pass);
+        const acc = rowToAccount(rows, pass);
         return { ok: true, account: acc };
       }
 
-      // If user profile is missing from accounts table, they were deleted from the database
-      await supabase.auth.signOut().catch(() => {});
-      return {
-        ok: false,
-        error: "This account has been deleted. Please sign up to create a new account.",
+      // If user authenticated via Supabase Auth but their public.accounts row is missing,
+      // auto-provision their profile instead of blocking them.
+      const meta = (authData.user.user_metadata || {}) as Record<string, any>;
+      const provisioned: Account = {
+        id: authData.user.id,
+        firstName: String(meta.first_name || cleanEmail.split("@")[0] || "Trader"),
+        lastName: String(meta.last_name || ""),
+        email: cleanEmail,
+        role: "student",
+        status: "active",
+        password: pass,
+        joined: authData.user.created_at || new Date().toISOString(),
       };
+      await supabase.from("accounts").upsert(accountToRow(provisioned), { onConflict: "id" });
+      return { ok: true, account: provisioned };
     }
 
     return { ok: false, error: "Invalid login credentials" };

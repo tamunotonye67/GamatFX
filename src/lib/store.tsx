@@ -2876,7 +2876,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: res.error };
       }
 
-      // If Supabase Auth failed (e.g. unconfirmed email, manually created account without auth entry, etc.)
+      // If Supabase Auth reports unconfirmed email, surface verification prompt + resend action
+      if (!res.ok && res.error?.toLowerCase().includes("email not confirmed")) {
+        return {
+          ok: false,
+          error: "Please verify your email address before logging in. Check your inbox (and spam folder) for your verification link.",
+          needsVerification: true,
+          email: cleanEmail,
+        };
+      }
+
+      // If Supabase Auth failed (e.g. manually created account without auth entry, etc.)
       // Check if we have the account locally or in accounts state:
       if (found) {
         if (deleted.has(found.id.toLowerCase()) || deleted.has(cleanEmail)) {
@@ -2933,7 +2943,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const { data: supaRow } = await supabase
         .from("accounts")
         .select("*")
-        .eq("email", cleanEmail)
+        .ilike("email", cleanEmail)
+        .limit(1)
         .maybeSingle();
 
       if (supaRow) {
@@ -2947,7 +2958,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           };
         }
 
-        const supaAcc = rowToAccount(supaRow as SupabaseAccountRow, password);
+        const supaAcc = rowToAccount(supaRow as SupabaseAccountRow);
         const expectedPassword = savedPassword || supaAcc.password;
 
         if (supaAcc.status === "suspended") {
