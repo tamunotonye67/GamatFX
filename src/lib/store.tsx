@@ -2208,7 +2208,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /* Load managed courses from Supabase database */
   useEffect(() => {
+    const isJobsOrigin =
+      typeof window !== "undefined" &&
+      (window.location.hostname.startsWith("jobs.") ||
+        window.location.pathname.startsWith("/jobs") ||
+        window.location.hash.startsWith("#/jobs"));
+    if (isJobsOrigin) return;
+
+    try {
+      const cachedCourses = read<ManagedCourse[]>(K.managedCourses, []);
+      const lastCoursesSync = Number(localStorage.getItem("gamat.last_courses_sync_at") || 0);
+      if (cachedCourses.length > 0 && Number.isFinite(lastCoursesSync) && Date.now() - lastCoursesSync < 600_000) {
+        return;
+      }
+    } catch {}
+
     fetchSupabaseCourses().then((supabaseCourses) => {
+      try {
+        localStorage.setItem("gamat.last_courses_sync_at", String(Date.now()));
+      } catch {}
       if (supabaseCourses && supabaseCourses.length > 0) {
         const toResync: ManagedCourse[] = [];
         setManagedCourses((prev) => {
@@ -2486,18 +2504,45 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }, delay);
     };
 
+    const isJobsSite = () =>
+      typeof window !== "undefined" &&
+      (window.location.hostname.startsWith("jobs.") ||
+        window.location.pathname.startsWith("/jobs") ||
+        window.location.hash.startsWith("#/jobs"));
+
+    const needsCommunityTables = () => {
+      if (typeof window === "undefined") return false;
+      const loc = `${window.location.pathname}${window.location.hash}`.toLowerCase();
+      return (
+        loc.includes("/forum") ||
+        loc.includes("/fun/clubs") ||
+        loc.includes("/dashboard") ||
+        loc.includes("/admin")
+      );
+    };
+
     const refreshAllFromSupabase = (force = false) => {
       const now = Date.now();
       if (!force && now - lastFullSyncAt < FULL_SYNC_COOLDOWN_MS) return;
       lastFullSyncAt = now;
 
       const isSignedIn = Boolean(read<string | null>(K.session, null));
+      if (isJobsSite()) {
+        if (isSignedIn) {
+          ["accounts", "enrollments"].forEach((t) => {
+            lastTableSyncAt[t] = now;
+            refreshTable(t);
+          });
+        }
+        return;
+      }
+
+      const includeCommunity = isSignedIn || needsCommunityTables();
       [
         "events",
-        "forum_threads",
-        "forum_replies",
-        "trading_clubs",
-        "club_messages",
+        ...(includeCommunity
+          ? ["forum_threads", "forum_replies", "trading_clubs", "club_messages"]
+          : []),
         "news",
         "outlooks",
         "coupons",
@@ -2518,11 +2563,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     refreshOnLoginRef.current = () => refreshAllFromSupabase(true);
 
-    // 1. Fetch initial records (skip if synced within the last 2 minutes in this tab session)
+    // 1. Fetch initial records (skip if synced within the last 10 minutes in localStorage)
     let skipInitialSync = false;
     try {
-      const prevSync = Number(sessionStorage.getItem("gamat.last_full_sync_at") || 0);
-      if (Number.isFinite(prevSync) && Date.now() - prevSync < 120_000) {
+      const prevSync = Number(localStorage.getItem("gamat.last_full_sync_at") || 0);
+      if (Number.isFinite(prevSync) && Date.now() - prevSync < 600_000) {
         skipInitialSync = true;
         lastFullSyncAt = prevSync;
       }
@@ -2530,13 +2575,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!skipInitialSync) {
       refreshAllFromSupabase(true);
       try {
-        sessionStorage.setItem("gamat.last_full_sync_at", String(Date.now()));
+        localStorage.setItem("gamat.last_full_sync_at", String(Date.now()));
       } catch {}
     }
 
     // 2. Auto-seed Supabase database once per browser if not already verified
     try {
-      if (!localStorage.getItem("gamat.supa_seeded.v1")) {
+      if (!isJobsSite() && !localStorage.getItem("gamat.supa_seeded.v1")) {
         seedSupabaseDatabaseIfEmpty({
           courses: managedCourses,
           accounts,
@@ -2551,23 +2596,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
 
-    // 3. Subscribe to live Realtime database updates (debounced & throttled per table)
-    const unsubscribe = subscribeToSupabaseRealtime((table, eventType, payload) => {
-      if (table === "accounts" && eventType === "DELETE" && payload?.old?.id) {
-        const deletedId = payload.old.id;
-        const deletedEmail = String(payload.old.email || "").trim().toLowerCase();
-        if (deletedEmail !== "tamunotonye.taylor@gmail.com") {
-          recordDeletedAccount(deletedId);
-          setAccounts((prev) => {
-            const next = prev.filter((a) => a.id !== deletedId);
-            write(K.accounts, next);
-            return next;
-          });
-          setAllEnrollments((prev) => prev.filter((e) => e.userId !== deletedId));
-        }
-      }
-      scheduleRealtimeTableRefresh(table);
-    });
+    // 3. Subscribe to live Realtime database updates only when signed in on main site
+    const isSignedInNow = Boolean(read<string | null>(K.session, null));
+    const unsubscribe =
+      isSignedInNow && !isJobsSite()
+        ? subscribeToSupabaseRealtime((table, eventType, payload) => {
+            if (table === "accounts" && eventType === "DELETE" && payload?.old?.id) {
+              const deletedId = payload.old.id;
+              const deletedEmail = String(payload.old.email || "").trim().toLowerCase();
+              if (deletedEmail !== "tamunotonye.taylor@gmail.com") {
+                recordDeletedAccount(deletedId);
+                setAccounts((prev) => {
+                  const next = prev.filter((a) => a.id !== deletedId);
+                  write(K.accounts, next);
+                  return next;
+                });
+                setAllEnrollments((prev) => prev.filter((e) => e.userId !== deletedId));
+              }
+            }
+            scheduleRealtimeTableRefresh(table);
+          })
+        : () => {};
 
     // 4. Refresh only when tab becomes visible after >= 30 minutes away
     const onVisibilityChange = () => {
