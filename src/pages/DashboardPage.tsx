@@ -500,8 +500,8 @@ export default function DashboardPage() {
 
       {/* Tabs + content */}
       <section className="container-x grid gap-6 sm:gap-8 py-8 sm:py-12 lg:grid-cols-[240px_1fr]">
-        <aside className="relative min-w-0">
-          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-line bg-slate-100/80 p-2 text-ink shadow-xs lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5 lg:sticky lg:top-24 z-20 no-scrollbar">
+        <aside className="sticky top-[76px] z-30 min-w-0 lg:static lg:z-auto">
+          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-line bg-slate-100/95 backdrop-blur-md p-2 text-ink shadow-sm lg:shadow-xs lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5 lg:sticky lg:top-24 z-20 no-scrollbar">
             <div className="hidden lg:flex items-center justify-between px-2.5 pb-2 mb-2 border-b border-line/80">
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
                 Workspace
