@@ -234,6 +234,33 @@ export default function DashboardPage() {
     store.updateProfile({ avatar: croppedDataUrl });
   };
 
+  const tabSectionRef = useRef<HTMLElement | null>(null);
+  const [tabsStuck, setTabsStuck] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      const el = tabSectionRef.current;
+      if (!el || window.innerWidth >= 1024) {
+        setTabsStuck(false);
+        return;
+      }
+      const headerH =
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--header-h") || "72"
+        ) || 72;
+      const topPadding = window.innerWidth >= 640 ? 48 : 32; // py-8 sm:py-12
+      const stuck = el.getBoundingClientRect().top + topPadding <= headerH + 2;
+      setTabsStuck((prev) => (prev === stuck ? prev : stuck));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   // All academy courses available for learning and certification assessments
   const allAvailableCourses = useMemo<Course[]>(() => {
     const list: Course[] = [];
@@ -499,9 +526,19 @@ export default function DashboardPage() {
       </div>
 
       {/* Tabs + content */}
-      <section className="container-x grid gap-6 sm:gap-8 py-8 sm:py-12 lg:grid-cols-[240px_1fr]">
-        <aside className="sticky top-[var(--header-h,72px)] z-30 -mx-4 sm:-mx-6 lg:mx-0 min-w-0 lg:static lg:z-auto">
-          <div className="flex items-center gap-1.5 overflow-x-auto rounded-none border-b border-line bg-white/95 backdrop-blur-md px-4 py-2.5 sm:px-6 text-ink shadow-sm lg:rounded-2xl lg:border lg:bg-slate-100/90 lg:shadow-xs lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5 lg:sticky lg:top-[calc(var(--header-h,72px)+16px)] z-20 no-scrollbar">
+      <section ref={tabSectionRef} className="container-x grid gap-6 sm:gap-8 py-8 sm:py-12 lg:grid-cols-[240px_1fr]">
+        <aside
+          className={`sticky top-[var(--header-h,72px)] z-30 min-w-0 transition-all duration-200 lg:static lg:z-auto lg:mx-0 ${
+            tabsStuck ? "-mx-4 sm:-mx-6" : ""
+          }`}
+        >
+          <div
+            className={`flex items-center gap-1.5 overflow-x-auto text-ink transition-all duration-200 lg:rounded-2xl lg:border lg:border-line lg:bg-slate-100/90 lg:shadow-xs lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5 lg:sticky lg:top-[calc(var(--header-h,72px)+16px)] z-20 no-scrollbar ${
+              tabsStuck
+                ? "rounded-none border-b border-line bg-white/95 backdrop-blur-md px-4 py-2.5 sm:px-6 shadow-sm"
+                : "rounded-2xl border border-line bg-slate-100/80 p-2 shadow-xs"
+            }`}
+          >
             <div className="hidden lg:flex items-center justify-between px-2.5 pb-2 mb-2 border-b border-line/80">
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
                 Workspace
