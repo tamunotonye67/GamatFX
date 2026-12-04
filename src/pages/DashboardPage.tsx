@@ -500,8 +500,8 @@ export default function DashboardPage() {
 
       {/* Tabs + content */}
       <section className="container-x grid gap-6 sm:gap-8 py-8 sm:py-12 lg:grid-cols-[240px_1fr]">
-        <aside className="sticky top-[calc(var(--header-h,72px)+8px)] z-30 min-w-0 lg:static lg:z-auto">
-          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-line bg-white/95 backdrop-blur-md p-2 text-ink shadow-md lg:bg-slate-100/90 lg:shadow-xs lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5 lg:sticky lg:top-[calc(var(--header-h,72px)+16px)] z-20 no-scrollbar">
+        <aside className="sticky top-[var(--header-h,72px)] z-30 -mx-4 sm:-mx-6 lg:mx-0 min-w-0 lg:static lg:z-auto">
+          <div className="flex items-center gap-1.5 overflow-x-auto rounded-none border-b border-line bg-white/95 backdrop-blur-md px-4 py-2.5 sm:px-6 text-ink shadow-sm lg:rounded-2xl lg:border lg:bg-slate-100/90 lg:shadow-xs lg:flex-col lg:items-stretch lg:gap-0 lg:p-2.5 lg:sticky lg:top-[calc(var(--header-h,72px)+16px)] z-20 no-scrollbar">
             <div className="hidden lg:flex items-center justify-between px-2.5 pb-2 mb-2 border-b border-line/80">
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
                 Workspace
