@@ -18259,13 +18259,14 @@ function HubDiagramThumbnail({
   }
 
   // Dynamic Real Shapes Render Engine for Drafts and Files
-  if (shapes && shapes.length > 0) {
+  const visibleShapes = (shapes || []).filter((s) => !s.isHidden);
+  if (visibleShapes.length > 0) {
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
 
-    shapes.forEach((s) => {
+    visibleShapes.forEach((s) => {
       const padW = s.type === "sticky" ? 220 : s.type === "text" ? 140 : 0;
       const padH = s.type === "sticky" ? 160 : s.type === "text" ? 24 : 0;
       s.points.forEach((p) => {
@@ -18295,6 +18296,30 @@ function HubDiagramThumbnail({
     const tx = (x: number) => x * scale + offsetX;
     const ty = (y: number) => y * scale + offsetY;
 
+    const getFillProps = (s: Shape, defaultFillOpacity = 0.2) => {
+      const stroke = s.strokeColor || s.color || "#3b82f6";
+      const baseOpacity = s.opacity ?? 1;
+      if (s.fillStyle === "none") {
+        return { fill: "none", fillOpacity: 0 };
+      }
+      if (s.fillStyle === "solid") {
+        return { fill: s.fillColor || stroke, fillOpacity: baseOpacity };
+      }
+      return {
+        fill: s.fillColor || stroke,
+        fillOpacity: (s.fillColor ? Math.max(defaultFillOpacity, 0.35) : defaultFillOpacity) * baseOpacity,
+      };
+    };
+
+    const getDash = (s: Shape) =>
+      s.lineStyle === "dashed" || s.lineStyle === "long-dash"
+        ? "3 2"
+        : s.lineStyle === "dotted"
+        ? "1.5 1.5"
+        : s.lineStyle === "dash-dot"
+        ? "4 2 1 2"
+        : undefined;
+
     return (
       <svg className="w-full h-full" viewBox="0 0 200 120">
         <rect width="200" height="120" fill="transparent" />
@@ -18315,24 +18340,48 @@ function HubDiagramThumbnail({
         <circle cx="140" cy="100" r="0.75" fill="rgba(148, 163, 184, 0.25)" />
         <circle cx="180" cy="100" r="0.75" fill="rgba(148, 163, 184, 0.25)" />
 
-        {shapes.map((s, idx) => {
-          const color = s.color || "#3b82f6";
+        {visibleShapes.map((s, idx) => {
+          const color = s.strokeColor || s.color || "#3b82f6";
           const pts = s.points;
           if (!pts || pts.length === 0) return null;
+          const sw = Math.max(0.9, Math.min(2.5, (s.strokeWidth || 2) * 0.6));
+          const dash = getDash(s);
+          const opacity = s.opacity ?? 1;
+
+          if (s.type === "image" && s.imageData && pts.length >= 2) {
+            const rx = Math.min(tx(pts[0].x), tx(pts[1].x));
+            const ry = Math.min(ty(pts[0].y), ty(pts[1].y));
+            const rw = Math.max(8, Math.abs(tx(pts[1].x) - tx(pts[0].x)));
+            const rh = Math.max(8, Math.abs(ty(pts[1].y) - ty(pts[0].y)));
+            return (
+              <image
+                key={s.id || idx}
+                href={s.imageData}
+                x={rx}
+                y={ry}
+                width={rw}
+                height={rh}
+                preserveAspectRatio="xMidYMid meet"
+                opacity={opacity}
+              />
+            );
+          }
 
           if ((s.type === "rectangle" || s.type === "orderblock" || s.type === "fvg") && pts.length >= 2) {
             const rx = Math.min(tx(pts[0].x), tx(pts[1].x));
             const ry = Math.min(ty(pts[0].y), ty(pts[1].y));
             const rw = Math.max(4, Math.abs(tx(pts[1].x) - tx(pts[0].x)));
             const rh = Math.max(4, Math.abs(ty(pts[1].y) - ty(pts[0].y)));
+            const fp = getFillProps(s, s.type === "rectangle" ? 0.12 : 0.22);
+            const radius = s.cornerRadius !== undefined ? Math.min(8, s.cornerRadius * scale) : 3;
             return (
-              <g key={s.id || idx}>
-                <rect x={rx} y={ry} width={rw} height={rh} rx={3} fill={color} fillOpacity={0.2} stroke={color} strokeWidth={1.25} />
+              <g key={s.id || idx} opacity={opacity}>
+                <rect x={rx} y={ry} width={rw} height={rh} rx={radius} fill={fp.fill} fillOpacity={fp.fillOpacity} stroke={color} strokeWidth={sw} strokeDasharray={dash} />
                 {s.type === "orderblock" && (
                   <line x1={rx} y1={ry + rh / 2} x2={rx + rw} y2={ry + rh / 2} stroke={color} strokeWidth={0.75} strokeDasharray="2 2" />
                 )}
-                {s.text && rw > 25 && (
-                  <text x={rx + 3} y={ry + 8} fill={color} fontSize={5.5} fontWeight="bold">{s.text}</text>
+                {s.text && rw > 20 && (
+                  <text x={rx + 3} y={ry + 8} fill={s.textColor || color} fontSize={5.5} fontWeight="bold">{s.text}</text>
                 )}
               </g>
             );
@@ -18342,8 +18391,9 @@ function HubDiagramThumbnail({
             const cx = tx(pts[0].x);
             const cy = ty(pts[0].y);
             const r = Math.max(3, Math.hypot(tx(pts[1].x) - cx, ty(pts[1].y) - cy));
+            const fp = getFillProps(s, 0.15);
             return (
-              <circle key={s.id || idx} cx={cx} cy={cy} r={r} fill={color} fillOpacity={0.2} stroke={color} strokeWidth={1.25} />
+              <circle key={s.id || idx} cx={cx} cy={cy} r={r} fill={fp.fill} fillOpacity={fp.fillOpacity} stroke={color} strokeWidth={sw} strokeDasharray={dash} opacity={opacity} />
             );
           }
 
@@ -18355,22 +18405,23 @@ function HubDiagramThumbnail({
             const midPx = (minPx + maxPx) / 2;
             const midPy = (minPy + maxPy) / 2;
             const pointsStr = `${midPx},${minPy} ${maxPx},${midPy} ${midPx},${maxPy} ${minPx},${midPy}`;
+            const fp = getFillProps(s, 0.15);
             return (
-              <polygon key={s.id || idx} points={pointsStr} fill={color} fillOpacity={0.2} stroke={color} strokeWidth={1.25} />
+              <polygon key={s.id || idx} points={pointsStr} fill={fp.fill} fillOpacity={fp.fillOpacity} stroke={color} strokeWidth={sw} strokeDasharray={dash} opacity={opacity} />
             );
           }
 
           if ((s.type === "line" || s.type === "bos" || s.type === "liquidity") && pts.length >= 2) {
             return (
-              <g key={s.id || idx}>
+              <g key={s.id || idx} opacity={opacity}>
                 <line
                   x1={tx(pts[0].x)}
                   y1={ty(pts[0].y)}
                   x2={tx(pts[1].x)}
                   y2={ty(pts[1].y)}
                   stroke={color}
-                  strokeWidth={s.type === "bos" ? 1.5 : 1.25}
-                  strokeDasharray={s.lineStyle === "dashed" || s.type === "bos" || s.type === "liquidity" ? "3 2" : undefined}
+                  strokeWidth={s.type === "bos" ? 1.5 : sw}
+                  strokeDasharray={dash || (s.type === "bos" || s.type === "liquidity" ? "3 2" : undefined)}
                 />
                 {s.text && (
                   <text x={(tx(pts[0].x) + tx(pts[1].x)) / 2} y={(ty(pts[0].y) + ty(pts[1].y)) / 2 - 2} textAnchor="middle" fill={color} fontSize={5.5} fontWeight="bold">
@@ -18386,10 +18437,32 @@ function HubDiagramThumbnail({
             const y1 = ty(pts[0].y);
             const x2 = tx(pts[1].x);
             const y2 = ty(pts[1].y);
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            const headLen = 5;
+            const ax1 = x2 - headLen * Math.cos(angle - Math.PI / 6);
+            const ay1 = y2 - headLen * Math.sin(angle - Math.PI / 6);
+            const ax2 = x2 - headLen * Math.cos(angle + Math.PI / 6);
+            const ay2 = y2 - headLen * Math.sin(angle + Math.PI / 6);
             return (
-              <g key={s.id || idx}>
-                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={1.5} strokeLinecap="round" />
-                <circle cx={x2} cy={y2} r={2} fill={color} />
+              <g key={s.id || idx} opacity={opacity}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={sw} strokeDasharray={dash} strokeLinecap="round" />
+                <polyline points={`${ax1},${ay1} ${x2},${y2} ${ax2},${ay2}`} fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            );
+          }
+
+          if (s.type === "fibo" && pts.length >= 2) {
+            const x1 = Math.min(tx(pts[0].x), tx(pts[1].x));
+            const x2 = Math.max(tx(pts[0].x), tx(pts[1].x));
+            const y1 = ty(pts[0].y);
+            const y2 = ty(pts[1].y);
+            const ratios = [0, 0.382, 0.5, 0.618, 1];
+            return (
+              <g key={s.id || idx} opacity={opacity}>
+                {ratios.map((r) => {
+                  const ly = y1 + (y2 - y1) * r;
+                  return <line key={r} x1={x1} y1={ly} x2={x2} y2={ly} stroke={color} strokeWidth={0.85} strokeDasharray={r === 0 || r === 1 ? undefined : "2 2"} />;
+                })}
               </g>
             );
           }
@@ -18402,8 +18475,9 @@ function HubDiagramThumbnail({
                 points={polyPoints}
                 fill="none"
                 stroke={color}
-                strokeWidth={s.type === "highlighter" ? 4 : 1.5}
-                strokeOpacity={s.type === "highlighter" ? 0.4 : 1}
+                strokeWidth={s.type === "highlighter" ? 4 : sw}
+                strokeOpacity={(s.type === "highlighter" ? 0.4 : 1) * opacity}
+                strokeDasharray={dash}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -18424,7 +18498,7 @@ function HubDiagramThumbnail({
             const candleColor = s.color || "#10b981";
 
             return (
-              <g key={s.id || idx}>
+              <g key={s.id || idx} opacity={opacity}>
                 <line x1={cx} y1={yHigh} x2={cx} y2={by} stroke={candleColor} strokeWidth={1} />
                 <rect x={bx} y={by} width={bodyW} height={bodyH} fill={candleColor} fillOpacity={0.35} stroke={candleColor} strokeWidth={1} rx={1} />
                 <line x1={cx} y1={by + bodyH} x2={cx} y2={yLow} stroke={candleColor} strokeWidth={1} />
@@ -18446,7 +18520,7 @@ function HubDiagramThumbnail({
             const candleColor = s.color || "#ef4444";
 
             return (
-              <g key={s.id || idx}>
+              <g key={s.id || idx} opacity={opacity}>
                 <line x1={cx} y1={yHigh} x2={cx} y2={by} stroke={candleColor} strokeWidth={1} />
                 <rect x={bx} y={by} width={bodyW} height={bodyH} fill={candleColor} fillOpacity={0.35} stroke={candleColor} strokeWidth={1} rx={1} />
                 <line x1={cx} y1={by + bodyH} x2={cx} y2={yLow} stroke={candleColor} strokeWidth={1} />
@@ -18465,7 +18539,7 @@ function HubDiagramThumbnail({
             const isLong = s.type === "long";
 
             return (
-              <g key={s.id || idx}>
+              <g key={s.id || idx} opacity={opacity}>
                 <rect x={minXBox} y={isLong ? y1 - bh : y1} width={bw} height={bh} fill={isLong ? "#10b981" : "#ef4444"} fillOpacity={0.25} stroke={isLong ? "#10b981" : "#ef4444"} strokeWidth={1} rx={2} />
                 <line x1={minXBox} y1={y1} x2={minXBox + bw} y2={y1} stroke="#3b82f6" strokeWidth={1.5} />
                 <rect x={minXBox} y={isLong ? y1 : y1 - bh / 3} width={bw} height={bh / 3} fill={isLong ? "#ef4444" : "#10b981"} fillOpacity={0.25} stroke={isLong ? "#ef4444" : "#10b981"} strokeWidth={1} rx={2} />
@@ -18477,7 +18551,7 @@ function HubDiagramThumbnail({
             const sx = tx(pts[0].x);
             const sy = ty(pts[0].y);
             return (
-              <g key={s.id || idx}>
+              <g key={s.id || idx} opacity={opacity}>
                 <rect x={sx} y={sy} width={45} height={30} rx={3} fill={s.stickyColor || "#fef08a"} stroke="#ca8a04" strokeWidth={0.75} />
                 <line x1={sx + 4} y1={sy + 8} x2={sx + 38} y2={sy + 8} stroke="#854d0e" strokeWidth={1} strokeLinecap="round" />
                 <line x1={sx + 4} y1={sy + 15} x2={sx + 30} y2={sy + 15} stroke="#854d0e" strokeWidth={1} strokeLinecap="round" />
@@ -18488,7 +18562,7 @@ function HubDiagramThumbnail({
 
           if (s.type === "text" && pts.length >= 1) {
             return (
-              <text key={s.id || idx} x={tx(pts[0].x)} y={ty(pts[0].y)} fill={color} fontSize={6} fontWeight="bold">
+              <text key={s.id || idx} x={tx(pts[0].x)} y={ty(pts[0].y)} fill={s.textColor || color} fontSize={6} fontWeight="bold" opacity={opacity}>
                 {s.text?.slice(0, 16) || "Text"}
               </text>
             );
@@ -18501,9 +18575,9 @@ function HubDiagramThumbnail({
             const y1 = ty(pts[1].y);
             const labelStr = s.text?.slice(0, 12) || "Note";
             return (
-              <g key={s.id || idx}>
+              <g key={s.id || idx} opacity={opacity}>
                 <circle cx={x0} cy={y0} r={2} fill={color} />
-                <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={color} strokeWidth={1} strokeDasharray={s.lineStyle === "dashed" ? "2 1" : undefined} />
+                <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={color} strokeWidth={1} strokeDasharray={dash || (s.lineStyle === "dashed" ? "2 1" : undefined)} />
                 <rect x={x1 >= x0 ? x1 : x1 - 32} y={y1 - 7} width={32} height={14} rx={2} fill="#ffffff" stroke={color} strokeWidth={0.75} />
                 <text x={(x1 >= x0 ? x1 : x1 - 32) + 3} y={y1 + 3} fill={color} fontSize={5} fontWeight="bold">
                   {labelStr}
