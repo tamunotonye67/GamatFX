@@ -14132,7 +14132,7 @@ export default function WhiteboardPage() {
 
           {/* Vertical Floating Tool Options Strip (Size & Color) at far bottom-left next to tools */}
           {["eraser", "pencil", "highlighter", "line", "arrow", "bezier", "rectangle", "circle", "diamond", "text", "sticky", "annotation"].includes(activeTool) && (
-            <div className={`absolute bottom-16 ${showVerticalRuler ? "left-7 sm:left-8" : "left-2.5 sm:left-3.5"} sm:bottom-4 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none animate-in fade-in duration-150`}>
+            <div className={`absolute bottom-16 left-2.5 ${showVerticalRuler ? "sm:left-8" : "sm:left-3.5"} sm:bottom-4 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none animate-in fade-in duration-150`}>
               {activeTool === "eraser" ? (
                 <>
                   {[

@@ -373,7 +373,7 @@ export default function WhiteboardRulers({
   return (
     <div
       ref={rootRef}
-      className="absolute inset-0 pointer-events-none z-25 select-none"
+      className="hidden sm:block absolute inset-0 pointer-events-none z-25 select-none"
     >
       {/* Top-Left Origin Corner Square (only when both rulers are visible) */}
       {showHorizontal && showVertical && (
