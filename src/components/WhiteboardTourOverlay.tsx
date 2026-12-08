@@ -1,13 +1,21 @@
 import { useEffect, useState, useCallback } from "react";
 import {
   ArrowRight,
+  Calculator,
   ChevronLeft,
   ChevronRight,
   Compass,
   Download,
+  Eraser,
+  Globe,
+  Grid,
+  Layers,
   MousePointer,
   Pencil,
   SlidersHorizontal,
+  Square,
+  TrendingUp,
+  Type,
   X,
   Check,
 } from "lucide-react";
@@ -28,7 +36,7 @@ export const WHITEBOARD_TOUR_STEPS: WhiteboardTourStep[] = [
     id: "welcome",
     title: "Welcome to Technical Analysis Whiteboard",
     description:
-      "Map market structure, mark Order Blocks & FVGs, align with rulers and guides, and export crisp chart breakdowns.",
+      "Take a quick 4-step tour of your drawing tools, canvas, inspector, and export controls.",
     selectors: [],
     icon: "welcome",
   },
@@ -89,6 +97,24 @@ interface WhiteboardTourOverlayProps {
   onStepChange: (nextStep: number) => void;
   onClose: () => void;
 }
+
+const LEFT_STREAM_ICONS = [
+  { Icon: MousePointer, color: "text-amber-300", delay: "0s" },
+  { Icon: Pencil, color: "text-orange-300", delay: "0.75s" },
+  { Icon: Square, color: "text-sky-300", delay: "1.5s" },
+  { Icon: TrendingUp, color: "text-emerald-300", delay: "2.25s" },
+  { Icon: Type, color: "text-violet-300", delay: "3.0s" },
+  { Icon: Eraser, color: "text-rose-300", delay: "3.75s" },
+];
+
+const RIGHT_STREAM_ICONS = [
+  { Icon: SlidersHorizontal, color: "text-sky-300", delay: "0.35s" },
+  { Icon: Layers, color: "text-indigo-300", delay: "1.1s" },
+  { Icon: Grid, color: "text-teal-300", delay: "1.85s" },
+  { Icon: Calculator, color: "text-amber-300", delay: "2.6s" },
+  { Icon: Globe, color: "text-emerald-300", delay: "3.35s" },
+  { Icon: Download, color: "text-rose-300", delay: "4.1s" },
+];
 
 function StepIcon({ icon }: { icon: WhiteboardTourStep["icon"] }) {
   switch (icon) {
@@ -306,7 +332,52 @@ export default function WhiteboardTourOverlay({
       aria-modal="true"
       aria-label="Whiteboard onboarding tour"
     >
-      {/* 4-Panel Blurred Backdrop + Native SVG Rounded-Corner Dim Cutout (eliminates pointed corner edges) */}
+      <style>{`
+        @keyframes wbTourFlyLeft {
+          0% {
+            transform: translate(-42vw, 34vh) scale(0.85) rotate(-14deg);
+            opacity: 0;
+          }
+          18% {
+            opacity: 0.95;
+          }
+          68% {
+            transform: translate(-7vw, 4vh) scale(0.95) rotate(6deg);
+            opacity: 0.9;
+          }
+          90% {
+            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
+            opacity: 0;
+          }
+          100% {
+            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
+            opacity: 0;
+          }
+        }
+        @keyframes wbTourFlyRight {
+          0% {
+            transform: translate(42vw, 34vh) scale(0.85) rotate(14deg);
+            opacity: 0;
+          }
+          18% {
+            opacity: 0.95;
+          }
+          68% {
+            transform: translate(7vw, 4vh) scale(0.95) rotate(-6deg);
+            opacity: 0.9;
+          }
+          90% {
+            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
+            opacity: 0;
+          }
+          100% {
+            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
+            opacity: 0;
+          }
+        }
+      `}</style>
+
+      {/* 4-Panel Blurred Backdrop + Native SVG Rounded-Corner Dim Cutout */}
       {targetRect ? (
         <>
           <div
@@ -383,69 +454,97 @@ export default function WhiteboardTourOverlay({
           </div>
         </>
       ) : (
-        <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-[6px] pointer-events-auto transition-opacity duration-300" />
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-[6px] pointer-events-auto transition-opacity duration-300" />
       )}
 
-      {/* STEP 0: MINIMAL, MODERN WELCOME CARD */}
+      {/* STEP 0: UNBOXED OPEN-STAGE WELCOME WITH STREAMING TOOL & PANEL ICONS HIDING BEHIND THE TOUR ICON */}
       {isWelcomeStep ? (
-        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(calc(100vw-28px),380px)] pointer-events-auto rounded-3xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 sm:p-7 shadow-[0_24px_70px_-15px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/5 text-center animate-in fade-in zoom-in-95 duration-300">
-          {/* Quiet close button */}
+        <>
+          {/* Top-right close button */}
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 h-7 w-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            className="fixed top-5 right-5 z-30 h-9 w-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer backdrop-blur-md"
             title="Skip tour (Esc)"
             aria-label="Skip tour"
           >
             <X className="h-4 w-4" />
           </button>
 
-          {/* Clean Revolving Circular Halo */}
-          <div className="relative mx-auto mt-1 mb-5 h-20 w-20 flex items-center justify-center">
-            {/* Soft ambient glow */}
-            <div className="absolute inset-1 rounded-full bg-brand/15 blur-lg" />
-            {/* Smooth revolving gradient ring */}
-            <div
-              className="absolute inset-0 rounded-full p-[2px]"
-              style={{
-                background:
-                  "conic-gradient(from 0deg, #f97316, #fbbf24, rgba(226,232,240,0.35) 55%, transparent 80%, #f97316)",
-                animation: "spin 5s linear infinite",
-              }}
-            >
-              <div className="h-full w-full rounded-full bg-white" />
-            </div>
-            {/* Inner subtle circle + icon */}
-            <div className="relative z-10 h-14 w-14 rounded-full bg-slate-50 border border-slate-200/70 flex items-center justify-center text-brand shadow-xs">
-              <Compass className="h-6 w-6" />
-            </div>
+          {/* Streaming Icons from Bottom-Left (Tools) & Bottom-Right (Panels) tucking behind the Tour Icon */}
+          <div className="fixed inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-10">
+            {LEFT_STREAM_ICONS.map(({ Icon, color, delay }, idx) => (
+              <div
+                key={`left-${idx}`}
+                className={`absolute h-10 w-10 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md shadow-lg flex items-center justify-center ${color}`}
+                style={{
+                  animation: `wbTourFlyLeft 4.5s cubic-bezier(0.22, 1, 0.36, 1) ${delay} infinite`,
+                  opacity: 0,
+                }}
+              >
+                <Icon className="h-4.5 w-4.5" />
+              </div>
+            ))}
+            {RIGHT_STREAM_ICONS.map(({ Icon, color, delay }, idx) => (
+              <div
+                key={`right-${idx}`}
+                className={`absolute h-10 w-10 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md shadow-lg flex items-center justify-center ${color}`}
+                style={{
+                  animation: `wbTourFlyRight 4.5s cubic-bezier(0.22, 1, 0.36, 1) ${delay} infinite`,
+                  opacity: 0,
+                }}
+              >
+                <Icon className="h-4.5 w-4.5" />
+              </div>
+            ))}
           </div>
 
-          <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
-            Welcome to Whiteboard
-          </h2>
-          <p className="mt-2 text-[13px] text-slate-500 leading-relaxed max-w-[290px] mx-auto">
-            Take a quick 4-step tour of your drawing tools, canvas, inspector, and export controls.
-          </p>
+          {/* Center Floating Tour Hub & Typography (No Card Box) */}
+          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[min(calc(100vw-32px),440px)] flex flex-col items-center text-center pointer-events-auto animate-in fade-in zoom-in-95 duration-300">
+            {/* Revolving Tour Icon (z-20 so streaming icons tuck cleanly behind it) */}
+            <div className="relative mb-6 h-24 w-24 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full bg-brand/25 blur-xl" />
+              <div
+                className="absolute inset-0 rounded-full p-[2.5px]"
+                style={{
+                  background:
+                    "conic-gradient(from 0deg, #f97316, #fbbf24, rgba(255,255,255,0.2) 55%, transparent 80%, #f97316)",
+                  animation: "spin 5s linear infinite",
+                }}
+              >
+                <div className="h-full w-full rounded-full bg-slate-950" />
+              </div>
+              <div className="relative z-10 h-[72px] w-[72px] rounded-full bg-slate-900 border border-white/15 flex items-center justify-center text-brand shadow-2xl">
+                <Compass className="h-8 w-8" />
+              </div>
+            </div>
 
-          <div className="mt-6 flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer"
-            >
-              Skip
-            </button>
-            <button
-              type="button"
-              onClick={() => onStepChange(1)}
-              className="flex-[1.6] inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 px-4 text-xs font-bold text-white hover:bg-slate-800 shadow-sm transition cursor-pointer group"
-            >
-              Start Tour
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </button>
+            <h2 className="text-2xl sm:text-[26px] font-extrabold text-white tracking-tight drop-shadow-sm">
+              Welcome to Whiteboard
+            </h2>
+            <p className="mt-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed max-w-sm">
+              {currentStep.description}
+            </p>
+
+            <div className="mt-7 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full border border-white/20 bg-white/10 hover:bg-white/20 px-6 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition cursor-pointer"
+              >
+                Skip
+              </button>
+              <button
+                type="button"
+                onClick={() => onStepChange(1)}
+                className="inline-flex items-center gap-2 rounded-full bg-brand hover:bg-brand/90 px-7 py-2.5 text-xs font-bold text-white shadow-[0_0_32px_rgba(249,115,22,0.45)] transition cursor-pointer group"
+              >
+                Start Tour
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
         /* STEPS 1..4: CLASSIC SPOTLIGHT TOOLTIP CARD WITH DIRECTIONAL CARET */
         <div
