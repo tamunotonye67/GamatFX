@@ -11,6 +11,7 @@ const RulerIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import Logo from "../components/Logo";
+import WhiteboardTourOverlay from "../components/WhiteboardTourOverlay";
 import { navigate } from "../lib/router";
 import { formatAccountName } from "../lib/formatName";
 import {
@@ -2126,6 +2127,29 @@ export default function WhiteboardPage() {
   const [bgOpen, setBgOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [tourStep, setTourStep] = useState<number | null>(null);
+
+  const closeWhiteboardTour = () => {
+    setTourStep(null);
+    try {
+      localStorage.setItem("gamat.whiteboard_tour_done.v1", "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (viewMode !== "canvas") return;
+    try {
+      if (localStorage.getItem("gamat.whiteboard_tour_done.v1")) return;
+    } catch {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setTourStep(0);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [viewMode]);
   const [shortcutFilter, setShortcutFilter] = useState("");
   const [maxTabPromptOpen, setMaxTabPromptOpen] = useState(false);
 
@@ -11587,7 +11611,7 @@ export default function WhiteboardPage() {
       )}
 
       {/* Main Header Bar - Modern Sleek Studio Bar */}
-      <header className="h-13 sm:h-15 border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-2 sm:px-4 md:px-5 flex items-center justify-between gap-1.5 sm:gap-3 shrink-0 z-[60] relative shadow-2xs">
+      <header data-tour="wb-topbar" className="h-13 sm:h-15 border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-2 sm:px-4 md:px-5 flex items-center justify-between gap-1.5 sm:gap-3 shrink-0 z-[60] relative shadow-2xs">
         {/* Left Section: GAMAT Logo & Board Title */}
         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0 h-full min-w-0">
           <div className="flex sm:hidden items-center shrink-0">
@@ -12879,6 +12903,14 @@ export default function WhiteboardPage() {
                         </span>
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => { setUserMenuOpen(false); setTourStep(0); }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-ink font-bold hover:bg-brand-light hover:text-brand transition text-left"
+                      >
+                        <Compass className="h-4 w-4 text-slate-700" /> Take Guided Tour
+                      </button>
+
                       <div className="border-t border-line my-1" />
 
                       <button
@@ -12897,6 +12929,13 @@ export default function WhiteboardPage() {
                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-ink font-bold hover:bg-brand-light hover:text-brand transition text-left"
                       >
                         <Settings className="h-4 w-4 text-slate-700" /> Whiteboard Settings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setUserMenuOpen(false); setTourStep(0); }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-ink font-bold hover:bg-brand-light hover:text-brand transition text-left"
+                      >
+                        <Compass className="h-4 w-4 text-slate-700" /> Take Guided Tour
                       </button>
                       <button
                         type="button"
@@ -13037,7 +13076,7 @@ export default function WhiteboardPage() {
           {/* Canvas & Left Toolbar Area */}
           <div className="flex-1 flex overflow-hidden relative">
             {/* Left Toolbar Dock */}
-            <aside ref={leftDockRef} className="left-dock-container hidden sm:flex w-11 sm:w-12 border-r border-slate-200/80 bg-white/95 backdrop-blur-md py-2 px-1.5 flex-col items-center justify-between shrink-0 z-20 shadow-[2px_0_16px_rgba(15,23,42,0.04)] select-none overflow-visible">
+            <aside data-tour="wb-tools-desktop" ref={leftDockRef} className="left-dock-container hidden sm:flex w-11 sm:w-12 border-r border-slate-200/80 bg-white/95 backdrop-blur-md py-2 px-1.5 flex-col items-center justify-between shrink-0 z-20 shadow-[2px_0_16px_rgba(15,23,42,0.04)] select-none overflow-visible">
           <div className="w-full flex flex-col items-center gap-1">
             {/* 0. SELECTION & NODE TOOLS GROUP (NESTED GROUP) */}
             <div className="relative w-full">
@@ -14188,7 +14227,7 @@ export default function WhiteboardPage() {
           )}
 
           {/* Mobile Bottom Horizontal Thumb-Zone Tool Dock (< sm only) */}
-          <div className="flex sm:hidden absolute bottom-2.5 inset-x-2.5 z-30 items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none">
+          <div data-tour="wb-tools-mobile" className="flex sm:hidden absolute bottom-2.5 inset-x-2.5 z-30 items-center gap-1 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none">
             <button
               type="button"
               onClick={() => {
@@ -14292,6 +14331,7 @@ export default function WhiteboardPage() {
               }}
               title="Design Inspector"
               aria-label="Design Inspector"
+              data-tour="wb-inspector-mobile"
               className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
                 isInspectorOpen && rightPanelTab === "inspector"
                   ? "bg-brand-light text-brand border border-brand/25"
@@ -14322,6 +14362,7 @@ export default function WhiteboardPage() {
           {/* Canvas with Dynamic Tool Cursor, Mouse Wheel Zoom & Contextual Right-Click */}
           <canvas
             ref={canvasRef}
+            data-tour="wb-canvas"
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
@@ -16418,6 +16459,14 @@ export default function WhiteboardPage() {
             </div>
           )}
 
+          {/* FIRST-VISIT INTERACTIVE SPOTLIGHT TOUR */}
+          <WhiteboardTourOverlay
+            isOpen={tourStep !== null}
+            step={tourStep ?? 0}
+            onStepChange={(next) => setTourStep(next)}
+            onClose={closeWhiteboardTour}
+          />
+
           {/* EXPANDED KEYBOARD SHORTCUTS REFERENCE MODAL */}
           {shortcutsOpen && (
             <div className="fixed inset-0 z-[300] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm animate-in fade-in">
@@ -17738,7 +17787,7 @@ export default function WhiteboardPage() {
           )}
 
           {/* Right Vertical Tool Bar Dock holding Inspector, Layers, Character, Management, and Setup Panels */}
-          <aside className="hidden sm:flex w-11 sm:w-12 border-l border-slate-200/80 bg-white/95 backdrop-blur-md flex-col items-center justify-between py-2 shrink-0 z-30 shadow-[-2px_0_16px_rgba(15,23,42,0.04)] select-none overflow-hidden">
+          <aside data-tour="wb-inspector-desktop" className="hidden sm:flex w-11 sm:w-12 border-l border-slate-200/80 bg-white/95 backdrop-blur-md flex-col items-center justify-between py-2 shrink-0 z-30 shadow-[-2px_0_16px_rgba(15,23,42,0.04)] select-none overflow-hidden">
             {/* Top Tool Icons Container: Contains ALL 4 Groups Compactly */}
             <div className="flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex flex-col items-center w-full px-1.5 py-0.5 gap-1.5">
               {/* === GROUP 1: WORKSPACE & CANVAS TOOLS === */}
