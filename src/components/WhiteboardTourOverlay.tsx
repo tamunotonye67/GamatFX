@@ -392,6 +392,11 @@ export default function WhiteboardTourOverlay({
             aria-hidden="true"
           >
             <defs>
+              <linearGradient id="wb-tour-dim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(60, 12, 22, 0.76)" />
+                <stop offset="52%" stopColor="rgba(14, 9, 15, 0.78)" />
+                <stop offset="100%" stopColor="rgba(50, 10, 19, 0.76)" />
+              </linearGradient>
               <mask id="wb-tour-dim-mask">
                 <rect x="0" y="0" width="100%" height="100%" fill="white" />
                 <rect
@@ -411,14 +416,14 @@ export default function WhiteboardTourOverlay({
               y="0"
               width="100%"
               height="100%"
-              fill="rgba(2, 6, 23, 0.72)"
+              fill="url(#wb-tour-dim-grad)"
               mask="url(#wb-tour-dim-mask)"
             />
           </svg>
 
           {/* Gliding Spotlight Ring + Click Shield */}
           <div
-            className="fixed rounded-xl ring-2 ring-white/95 shadow-[0_0_0_4px_rgba(249,115,22,0.35),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-auto cursor-default"
+            className="fixed rounded-xl ring-2 ring-white/95 shadow-[0_0_0_4px_rgba(220,53,69,0.42),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-auto cursor-default"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left}px`,
@@ -434,7 +439,13 @@ export default function WhiteboardTourOverlay({
           </div>
         </>
       ) : (
-        <div className="fixed inset-0 bg-slate-950/82 backdrop-blur-[8px] pointer-events-auto transition-opacity duration-300" />
+        <div
+          className="fixed inset-0 backdrop-blur-[8px] pointer-events-auto transition-opacity duration-300"
+          style={{
+            background:
+              "radial-gradient(ellipse 72% 64% at 50% 42%, rgba(220, 53, 69, 0.28) 0%, rgba(127, 29, 45, 0.20) 40%, rgba(16, 7, 11, 0) 76%), linear-gradient(135deg, rgba(68, 12, 22, 0.84) 0%, rgba(14, 9, 15, 0.86) 52%, rgba(56, 11, 20, 0.86) 100%)",
+          }}
+        />
       )}
 
       {/* STEP 0: UNBOXED OPEN-STAGE WELCOME WITH STREAMING TOOL & PANEL ICONS HIDING BEHIND THE TOUR ICON */}
@@ -572,7 +583,7 @@ export default function WhiteboardTourOverlay({
             {/* Sleek inline progress bar */}
             <div className="mt-3 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-brand to-amber-500 transition-all duration-300 ease-out"
+                className="h-full rounded-full bg-gradient-to-r from-brand to-rose-400 transition-all duration-300 ease-out"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
