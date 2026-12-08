@@ -13478,7 +13478,7 @@ export default function WhiteboardPage() {
           {/* Canvas & Left Toolbar Area */}
           <div className="flex-1 flex overflow-hidden relative">
             {/* Left Toolbar Dock */}
-            <aside data-tour="wb-tools-desktop" ref={leftDockRef} className="left-dock-container hidden sm:flex w-11 sm:w-12 border-r border-slate-200/80 bg-white/95 backdrop-blur-md py-2 px-1.5 flex-col items-center justify-between shrink-0 z-20 shadow-[2px_0_16px_rgba(15,23,42,0.04)] select-none overflow-visible">
+            <aside data-tour="wb-tools-desktop" ref={leftDockRef} className="left-dock-container hidden sm:flex w-11 sm:w-12 border-r border-slate-200/80 bg-white/95 backdrop-blur-md py-2 px-1.5 flex-col items-center justify-between shrink-0 z-40 shadow-[2px_0_16px_rgba(15,23,42,0.04)] select-none overflow-visible">
           <div className="w-full flex flex-col items-center gap-1">
             {/* 0. SELECTION & NODE TOOLS GROUP (NESTED GROUP) */}
             <div className="relative w-full">
@@ -14095,7 +14095,7 @@ export default function WhiteboardPage() {
         </aside>
 
         {/* Central Whiteboard Drawing Canvas */}
-        <main className="flex-1 relative overflow-hidden">
+        <main className="flex-1 relative overflow-hidden z-10">
           <WhiteboardRulers
             showHorizontal={showHorizontalRuler}
             showVertical={showVerticalRuler}
