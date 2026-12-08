@@ -12433,7 +12433,7 @@ export default function WhiteboardPage() {
               </button>
 
               {viewMenuOpen && (
-                <div className="max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-14 max-sm:w-auto sm:absolute sm:left-0 sm:top-full sm:mt-1.5 sm:w-64 rounded-xl border border-slate-200/90 bg-white/98 backdrop-blur-md p-1.5 shadow-xl z-[100] animate-in fade-in space-y-0.5 text-slate-800 max-h-[80dvh] overflow-y-auto">
+                <div className="max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-14 max-sm:w-auto max-sm:max-h-[80dvh] max-sm:overflow-y-auto sm:absolute sm:left-0 sm:top-full sm:mt-1.5 sm:w-64 sm:overflow-visible rounded-xl border border-slate-200/90 bg-white/98 backdrop-blur-md p-1.5 shadow-xl z-[100] animate-in fade-in space-y-0.5 text-slate-800">
                   <button
                     type="button"
                     onClick={() => {
@@ -12479,8 +12479,13 @@ export default function WhiteboardPage() {
 
                   <div className="w-full h-px bg-slate-300 my-1" />
 
-                  {/* RULERS SUBMENU */}
-                  <div>
+                  {/* RULERS FLYOUT SUBMENU */}
+                  <div
+                    className="relative"
+                    onMouseEnter={() => {
+                      if (window.innerWidth >= 640) setViewSubmenu("rulers");
+                    }}
+                  >
                     <button
                       type="button"
                       onClick={() => setViewSubmenu((prev) => (prev === "rulers" ? null : "rulers"))}
@@ -12496,16 +12501,19 @@ export default function WhiteboardPage() {
                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${showRulers ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
                           {showRulers ? "ON" : "OFF"}
                         </span>
-                        <ChevronRight className={`h-3.5 w-3.5 text-slate-400 transition-transform ${viewSubmenu === "rulers" ? "rotate-90" : ""}`} />
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                       </span>
                     </button>
 
                     {viewSubmenu === "rulers" && (
-                      <div className="mt-1 ml-3 pl-2.5 border-l-2 border-slate-200 space-y-1 py-1">
+                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 lg:left-full lg:right-auto lg:ml-1.5 lg:mr-0 sm:w-60 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-2 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-1 py-1 animate-in fade-in duration-100">
+                        <p className="hidden sm:block px-2 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                          Ruler Display
+                        </p>
                         <button
                           type="button"
                           onClick={toggleRulers}
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Show Both Rulers</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler && showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12515,7 +12523,7 @@ export default function WhiteboardPage() {
                         <button
                           type="button"
                           onClick={toggleHorizontalRuler}
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Horizontal Ruler (Top)</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12525,14 +12533,14 @@ export default function WhiteboardPage() {
                         <button
                           type="button"
                           onClick={toggleVerticalRuler}
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Vertical Ruler (Left)</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
                             {showVerticalRuler ? "ON" : "OFF"}
                           </span>
                         </button>
-                        <div className="pt-1 border-t border-slate-100">
+                        <div className="pt-1.5 mt-1 border-t border-slate-100">
                           <p className="px-2 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
                             Units
                           </p>
@@ -12558,8 +12566,13 @@ export default function WhiteboardPage() {
                     )}
                   </div>
 
-                  {/* SMART GUIDELINES SUBMENU */}
-                  <div>
+                  {/* SMART GUIDELINES FLYOUT SUBMENU */}
+                  <div
+                    className="relative"
+                    onMouseEnter={() => {
+                      if (window.innerWidth >= 640) setViewSubmenu("guides");
+                    }}
+                  >
                     <button
                       type="button"
                       onClick={() => setViewSubmenu((prev) => (prev === "guides" ? null : "guides"))}
@@ -12575,19 +12588,22 @@ export default function WhiteboardPage() {
                         <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
                           {showGuidelines ? "ON" : "OFF"}
                         </span>
-                        <ChevronRight className={`h-3.5 w-3.5 text-slate-400 transition-transform ${viewSubmenu === "guides" ? "rotate-90" : ""}`} />
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                       </span>
                     </button>
 
                     {viewSubmenu === "guides" && (
-                      <div className="mt-1 ml-3 pl-2.5 border-l-2 border-slate-200 space-y-2 py-1 pr-1">
+                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 lg:left-full lg:right-auto lg:ml-1.5 lg:mr-0 sm:w-64 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-2 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-1.5 py-1 animate-in fade-in duration-100">
+                        <p className="hidden sm:block px-2 pb-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                          Smart Guidelines
+                        </p>
                         <button
                           type="button"
                           onClick={() => {
                             setShowGuidelines(!showGuidelines);
                             showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
                           }}
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Show Guidelines</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12602,7 +12618,7 @@ export default function WhiteboardPage() {
                             setSnapToGuides(next);
                             showToast(next ? "Snap to Guides: ON" : "Snap to Guides: OFF");
                           }}
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Snap to Guides</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${snapToGuides ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12617,7 +12633,7 @@ export default function WhiteboardPage() {
                             setLockGuidelines(next);
                             showToast(next ? "Guidelines Locked 🔒" : "Guidelines Unlocked");
                           }}
-                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Lock Guidelines</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${lockGuidelines ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-500"}`}>
