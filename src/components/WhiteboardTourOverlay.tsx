@@ -5,11 +5,9 @@ import {
   ChevronRight,
   Compass,
   Download,
-  Layers,
   MousePointer,
   Pencil,
   SlidersHorizontal,
-  TrendingUp,
   X,
   Check,
 } from "lucide-react";
@@ -388,123 +386,64 @@ export default function WhiteboardTourOverlay({
         <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-[6px] pointer-events-auto transition-opacity duration-300" />
       )}
 
-      {/* STEP 0: DISTINCT MODERN ANIMATED WELCOME HERO CARD */}
+      {/* STEP 0: MINIMAL, MODERN WELCOME CARD */}
       {isWelcomeStep ? (
-        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(calc(100vw-24px),430px)] pointer-events-auto rounded-3xl border border-slate-200/80 bg-white shadow-[0_32px_80px_-16px_rgba(15,23,42,0.55)] ring-1 ring-slate-900/10 overflow-hidden animate-in fade-in zoom-in-95 duration-300">
-          {/* Top Animated Circular Orbital Stage */}
-          <div className="relative h-48 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center overflow-hidden">
-            {/* Subtle blueprint dot grid */}
+        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(calc(100vw-28px),380px)] pointer-events-auto rounded-3xl border border-slate-200/80 bg-white/95 backdrop-blur-xl p-6 sm:p-7 shadow-[0_24px_70px_-15px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/5 text-center animate-in fade-in zoom-in-95 duration-300">
+          {/* Quiet close button */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-4 right-4 h-7 w-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            title="Skip tour (Esc)"
+            aria-label="Skip tour"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          {/* Clean Revolving Circular Halo */}
+          <div className="relative mx-auto mt-1 mb-5 h-20 w-20 flex items-center justify-center">
+            {/* Soft ambient glow */}
+            <div className="absolute inset-1 rounded-full bg-brand/15 blur-lg" />
+            {/* Smooth revolving gradient ring */}
             <div
-              className="absolute inset-0 opacity-20"
+              className="absolute inset-0 rounded-full p-[2px]"
               style={{
-                backgroundImage:
-                  "radial-gradient(circle, rgba(148,163,184,0.65) 1px, transparent 1px)",
-                backgroundSize: "18px 18px",
+                background:
+                  "conic-gradient(from 0deg, #f97316, #fbbf24, rgba(226,232,240,0.35) 55%, transparent 80%, #f97316)",
+                animation: "spin 5s linear infinite",
               }}
-            />
-            {/* Soft warm radial glow */}
-            <div className="absolute w-44 h-44 rounded-full bg-brand/20 blur-2xl pointer-events-none" />
-
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={onClose}
-              className="absolute top-3.5 right-3.5 z-20 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer backdrop-blur-sm"
-              title="Skip tour (Esc)"
-              aria-label="Skip tour"
             >
-              <X className="h-4 w-4" />
-            </button>
-
-            {/* Top-left pill */}
-            <div className="absolute top-3.5 left-4 z-20 inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-200 backdrop-blur-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Interactive Studio
+              <div className="h-full w-full rounded-full bg-white" />
             </div>
-
-            {/* Revolving Outer Orbital Ring with 4 Floating Tool Nodes */}
-            <div className="relative w-36 h-36 flex items-center justify-center">
-              <div
-                className="absolute inset-0 rounded-full border border-dashed border-slate-600/70"
-                style={{ animation: "spin 20s linear infinite" }}
-              >
-                {/* Top orbiting node: Pen */}
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 h-7 w-7 rounded-full bg-slate-800 border border-slate-600/80 text-amber-400 flex items-center justify-center shadow-lg">
-                  <Pencil className="h-3.5 w-3.5" />
-                </div>
-                {/* Right orbiting node: Chart */}
-                <div className="absolute top-1/2 -right-3.5 -translate-y-1/2 h-7 w-7 rounded-full bg-slate-800 border border-slate-600/80 text-emerald-400 flex items-center justify-center shadow-lg">
-                  <TrendingUp className="h-3.5 w-3.5" />
-                </div>
-                {/* Bottom orbiting node: Layers */}
-                <div className="absolute -bottom-3.5 left-1/2 -translate-x-1/2 h-7 w-7 rounded-full bg-slate-800 border border-slate-600/80 text-sky-400 flex items-center justify-center shadow-lg">
-                  <Layers className="h-3.5 w-3.5" />
-                </div>
-                {/* Left orbiting node: Export */}
-                <div className="absolute top-1/2 -left-3.5 -translate-y-1/2 h-7 w-7 rounded-full bg-slate-800 border border-slate-600/80 text-rose-400 flex items-center justify-center shadow-lg">
-                  <Download className="h-3.5 w-3.5" />
-                </div>
-              </div>
-
-              {/* Inner Counter-Rotating Gradient Ring */}
-              <div
-                className="absolute inset-4 rounded-full border-2 border-transparent border-t-brand border-r-amber-400/70"
-                style={{ animation: "spin 8s linear infinite reverse" }}
-              />
-
-              {/* Center Glowing Hub Icon */}
-              <div className="relative z-10 h-16 w-16 rounded-full bg-gradient-to-br from-brand to-amber-500 p-[2px] shadow-[0_0_28px_rgba(249,115,22,0.5)]">
-                <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-white">
-                  <Compass className="h-7 w-7 text-brand animate-pulse" />
-                </div>
-              </div>
+            {/* Inner subtle circle + icon */}
+            <div className="relative z-10 h-14 w-14 rounded-full bg-slate-50 border border-slate-200/70 flex items-center justify-center text-brand shadow-xs">
+              <Compass className="h-6 w-6" />
             </div>
           </div>
 
-          {/* Bottom Editorial Content */}
-          <div className="p-5 sm:p-6 text-center">
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
-              Welcome to your Trading Whiteboard
-            </h2>
-            <p className="mt-2 text-xs sm:text-[13px] text-slate-600 leading-relaxed max-w-sm mx-auto">
-              {currentStep.description}
-            </p>
+          <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
+            Welcome to Whiteboard
+          </h2>
+          <p className="mt-2 text-[13px] text-slate-500 leading-relaxed max-w-[290px] mx-auto">
+            Take a quick 4-step tour of your drawing tools, canvas, inspector, and export controls.
+          </p>
 
-            {/* 3 Quick Highlight Pills */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-700">
-                <Pencil className="h-3 w-3 text-brand" /> Forex & Drawing Tools
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-700">
-                <SlidersHorizontal className="h-3 w-3 text-sky-600" /> Rulers & Guides
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-700">
-                <Download className="h-3 w-3 text-emerald-600" /> HD Export
-              </span>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="mt-5 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer"
-              >
-                Skip for now
-              </button>
-              <button
-                type="button"
-                onClick={() => onStepChange(1)}
-                className="flex-[1.5] inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 px-4 text-xs font-bold text-white hover:bg-slate-800 shadow-lg shadow-slate-900/20 transition cursor-pointer group"
-              >
-                Start 4-Step Tour
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </button>
-            </div>
-
-            <p className="mt-3 text-[10.5px] text-slate-400 font-medium">
-              Replay anytime from your profile menu • Press <span className="font-mono text-slate-500">Enter</span> to start
-            </p>
+          <div className="mt-6 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer"
+            >
+              Skip
+            </button>
+            <button
+              type="button"
+              onClick={() => onStepChange(1)}
+              className="flex-[1.6] inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 px-4 text-xs font-bold text-white hover:bg-slate-800 shadow-sm transition cursor-pointer group"
+            >
+              Start Tour
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </button>
           </div>
         </div>
       ) : (
