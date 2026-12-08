@@ -49,7 +49,7 @@ export const WHITEBOARD_TOUR_STEPS: WhiteboardTourStep[] = [
       "Drag to draw or annotate freely. Switch to Pan (or hold Space) to move around, and pinch or Ctrl+Scroll to zoom in on fine price action.",
     tip: "Tap any drawn shape with Select to move, resize, or edit its properties.",
     selectors: ['[data-tour="wb-canvas"]'],
-    inset: 24,
+    inset: 32,
     icon: "canvas",
   },
   {
@@ -80,6 +80,8 @@ interface RectBox {
   width: number;
   height: number;
 }
+
+type CaretSide = "top" | "bottom" | "left" | "right" | "none";
 
 interface WhiteboardTourOverlayProps {
   isOpen: boolean;
@@ -118,6 +120,7 @@ export default function WhiteboardTourOverlay({
   const currentStep = WHITEBOARD_TOUR_STEPS[step] ?? WHITEBOARD_TOUR_STEPS[0];
   const totalSteps = WHITEBOARD_TOUR_STEPS.length;
   const isLastStep = step >= totalSteps - 1;
+  const progressPct = Math.round(((step + 1) / totalSteps) * 100);
 
   const measureTarget = useCallback(() => {
     const vw = window.innerWidth;
@@ -148,18 +151,22 @@ export default function WhiteboardTourOverlay({
 
     const raw = foundEl.getBoundingClientRect();
     const pad = currentStep.padding ?? 0;
-    const inset = currentStep.inset ? (vw < 640 ? Math.min(14, currentStep.inset) : currentStep.inset) : 0;
+    const inset = currentStep.inset
+      ? vw < 640
+        ? Math.min(18, currentStep.inset)
+        : currentStep.inset
+      : 0;
 
-    const top = Math.max(0, raw.top - pad + inset);
-    const left = Math.max(0, raw.left - pad + inset);
-    const right = Math.min(vw, raw.right + pad - inset);
-    const bottom = Math.min(vh, raw.bottom + pad - inset);
+    const top = Math.max(4, raw.top - pad + inset);
+    const left = Math.max(4, raw.left - pad + inset);
+    const right = Math.min(vw - 4, raw.right + pad - inset);
+    const bottom = Math.min(vh - 4, raw.bottom + pad - inset);
 
     setTargetRect({
       top,
       left,
-      width: Math.max(24, right - left),
-      height: Math.max(24, bottom - top),
+      width: Math.max(28, right - left),
+      height: Math.max(28, bottom - top),
     });
   }, [currentStep]);
 
@@ -198,12 +205,15 @@ export default function WhiteboardTourOverlay({
   if (!isOpen) return null;
 
   const isMobile = viewport.w < 640;
-  const cardWidth = isMobile ? Math.min(viewport.w - 24, 360) : 360;
-  const estimatedCardHeight = 235;
+  const cardWidth = isMobile ? Math.min(viewport.w - 24, 368) : 376;
+  const estimatedCardHeight = 250;
   const margin = 14;
 
-  // Compute floating card position so it never goes off-screen and avoids covering the spotlight when possible
+  // Compute floating card position + directional caret pointing to the spotlighted element
   let cardStyle: React.CSSProperties;
+  let caretSide: CaretSide = "none";
+  let caretOffset = 24;
+
   if (!targetRect || currentStep.id === "canvas") {
     cardStyle = {
       top: "50%",
@@ -220,33 +230,53 @@ export default function WhiteboardTourOverlay({
     let top = viewport.h / 2 - estimatedCardHeight / 2;
     let left = viewport.w / 2 - cardWidth / 2;
 
-    if (!isMobile && spaceRight >= cardWidth + 24) {
-      // Place to the right of target (e.g., left tools rail)
-      left = targetRect.left + targetRect.width + 16;
+    if (!isMobile && spaceRight >= cardWidth + 28) {
+      // Card sits to the right -> caret points left
+      left = targetRect.left + targetRect.width + 18;
       top = Math.min(
-        Math.max(margin, targetRect.top + 12),
+        Math.max(margin, targetRect.top + 8),
         viewport.h - estimatedCardHeight - margin
       );
-    } else if (!isMobile && spaceLeft >= cardWidth + 24) {
-      // Place to the left of target (e.g., right inspector rail)
-      left = targetRect.left - cardWidth - 16;
+      caretSide = "left";
+      caretOffset = Math.min(
+        Math.max(24, targetRect.top + Math.min(36, targetRect.height / 2) - top),
+        estimatedCardHeight - 32
+      );
+    } else if (!isMobile && spaceLeft >= cardWidth + 28) {
+      // Card sits to the left -> caret points right
+      left = targetRect.left - cardWidth - 18;
       top = Math.min(
-        Math.max(margin, targetRect.top + 12),
+        Math.max(margin, targetRect.top + 8),
         viewport.h - estimatedCardHeight - margin
       );
-    } else if (spaceBelow >= estimatedCardHeight + 20) {
-      // Place below target (e.g., top bar)
-      top = targetRect.top + targetRect.height + 14;
+      caretSide = "right";
+      caretOffset = Math.min(
+        Math.max(24, targetRect.top + Math.min(36, targetRect.height / 2) - top),
+        estimatedCardHeight - 32
+      );
+    } else if (spaceBelow >= estimatedCardHeight + 22) {
+      // Card sits below -> caret points top
+      top = targetRect.top + targetRect.height + 16;
       left = Math.min(
         Math.max(margin, targetRect.left + targetRect.width / 2 - cardWidth / 2),
         viewport.w - cardWidth - margin
       );
-    } else if (spaceAbove >= estimatedCardHeight + 20) {
-      // Place above target (e.g., mobile bottom dock)
-      top = Math.max(margin, targetRect.top - estimatedCardHeight - 14);
+      caretSide = "top";
+      caretOffset = Math.min(
+        Math.max(28, targetRect.left + targetRect.width / 2 - left),
+        cardWidth - 28
+      );
+    } else if (spaceAbove >= estimatedCardHeight + 22) {
+      // Card sits above -> caret points bottom
+      top = Math.max(margin, targetRect.top - estimatedCardHeight - 16);
       left = Math.min(
         Math.max(margin, targetRect.left + targetRect.width / 2 - cardWidth / 2),
         viewport.w - cardWidth - margin
+      );
+      caretSide = "bottom";
+      caretOffset = Math.min(
+        Math.max(28, targetRect.left + targetRect.width / 2 - left),
+        cardWidth - 28
       );
     } else {
       left = Math.max(margin, (viewport.w - cardWidth) / 2);
@@ -267,156 +297,216 @@ export default function WhiteboardTourOverlay({
       aria-modal="true"
       aria-label="Whiteboard onboarding tour"
     >
-      {/* Blurred & dimmed backdrop panels around spotlight cutout */}
-      {targetRect ? (
-        <>
-          {/* Top panel */}
-          <div
-            className="fixed left-0 right-0 top-0 bg-slate-950/60 backdrop-blur-[3px] pointer-events-auto transition-all duration-300"
-            style={{ height: `${targetRect.top}px` }}
-          />
-          {/* Bottom panel */}
-          <div
-            className="fixed left-0 right-0 bottom-0 bg-slate-950/60 backdrop-blur-[3px] pointer-events-auto transition-all duration-300"
-            style={{ top: `${targetRect.top + targetRect.height}px` }}
-          />
-          {/* Left panel */}
-          <div
-            className="fixed left-0 bg-slate-950/60 backdrop-blur-[3px] pointer-events-auto transition-all duration-300"
-            style={{
-              top: `${targetRect.top}px`,
-              width: `${targetRect.left}px`,
-              height: `${targetRect.height}px`,
-            }}
-          />
-          {/* Right panel */}
-          <div
-            className="fixed right-0 bg-slate-950/60 backdrop-blur-[3px] pointer-events-auto transition-all duration-300"
-            style={{
-              top: `${targetRect.top}px`,
-              left: `${targetRect.left + targetRect.width}px`,
-              height: `${targetRect.height}px`,
-            }}
-          />
-          {/* Crisp spotlight ring */}
-          <div
-            className="fixed rounded-2xl ring-2 ring-brand shadow-[0_0_0_4px_rgba(249,115,22,0.22),0_0_32px_rgba(15,23,42,0.35)] pointer-events-none transition-all duration-300"
-            style={{
-              top: `${targetRect.top}px`,
-              left: `${targetRect.left}px`,
-              width: `${targetRect.width}px`,
-              height: `${targetRect.height}px`,
-            }}
-          />
-        </>
-      ) : (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-[3px] pointer-events-auto transition-opacity duration-300" />
+      {/* Hidden SVG Mask Definition for seamless rounded-corner blur + dim cutout */}
+      <svg
+        className="fixed inset-0 w-0 h-0 pointer-events-none"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask id="wb-tour-spotlight-mask">
+            <rect x="0" y="0" width="100%" height="100%" fill="white" />
+            {targetRect && (
+              <rect
+                x={targetRect.left}
+                y={targetRect.top}
+                width={targetRect.width}
+                height={targetRect.height}
+                rx={14}
+                ry={14}
+                fill="black"
+                style={{
+                  transition: "all 340ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              />
+            )}
+          </mask>
+        </defs>
+      </svg>
+
+      {/* Single unified blurred + dimmed backdrop using the rounded SVG mask */}
+      <div
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto transition-opacity duration-300"
+        style={{
+          WebkitMask: targetRect ? "url(#wb-tour-spotlight-mask)" : undefined,
+          mask: targetRect ? "url(#wb-tour-spotlight-mask)" : undefined,
+        }}
+      />
+
+      {/* Gliding Spotlight Ring + Subtle Beacon */}
+      {targetRect && (
+        <div
+          className="fixed rounded-[14px] ring-2 ring-white/90 shadow-[0_0_0_4px_rgba(249,115,22,0.35),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-none"
+          style={{
+            top: `${targetRect.top}px`,
+            left: `${targetRect.left}px`,
+            width: `${targetRect.width}px`,
+            height: `${targetRect.height}px`,
+            transition: "all 340ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          {/* Classic subtle pulsing beacon on the spotlight corner */}
+          <span className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
+            <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-brand ring-2 ring-white shadow-sm" />
+          </span>
+        </div>
       )}
 
-      {/* Floating Explanation Card */}
+      {/* Floating Modern Classic Explanation Card */}
       <div
-        className="fixed pointer-events-auto rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xl ring-1 ring-slate-900/10 transition-all duration-300 animate-in fade-in zoom-in-95"
-        style={cardStyle}
+        className="fixed pointer-events-auto rounded-2xl border border-slate-200/90 bg-white/98 backdrop-blur-xl shadow-[0_24px_64px_-12px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/5 overflow-visible animate-in fade-in zoom-in-95"
+        style={{
+          ...cardStyle,
+          transition: "top 340ms cubic-bezier(0.22, 1, 0.36, 1), left 340ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-9 w-9 rounded-xl bg-brand-light text-brand flex items-center justify-center shrink-0 border border-brand/20">
-              <StepIcon icon={currentStep.icon} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand">
-                Step {step + 1} of {totalSteps}
-              </p>
-              <h3 className="text-sm font-extrabold text-slate-900 leading-snug">
-                {currentStep.title}
-              </h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer shrink-0"
-            title="Skip tour"
-            aria-label="Skip tour"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <p className="mt-3 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
-          {currentStep.description}
-        </p>
-
-        {currentStep.tip && (
-          <div className="mt-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] font-medium text-slate-600">
-            <span className="font-bold text-slate-800">Tip: </span>
-            {currentStep.tip}
-          </div>
+        {/* Directional Caret Pointer */}
+        {caretSide === "left" && (
+          <div
+            className="absolute -left-2 w-4 h-4 rotate-45 bg-white border-l border-b border-slate-200/90"
+            style={{ top: `${caretOffset}px` }}
+          />
+        )}
+        {caretSide === "right" && (
+          <div
+            className="absolute -right-2 w-4 h-4 rotate-45 bg-white border-r border-t border-slate-200/90"
+            style={{ top: `${caretOffset}px` }}
+          />
+        )}
+        {caretSide === "top" && (
+          <div
+            className="absolute -top-2 w-4 h-4 rotate-45 bg-white border-l border-t border-slate-200/90"
+            style={{ left: `${caretOffset - 8}px` }}
+          />
+        )}
+        {caretSide === "bottom" && (
+          <div
+            className="absolute -bottom-2 w-4 h-4 rotate-45 bg-white border-r border-b border-slate-200/90"
+            style={{ left: `${caretOffset - 8}px` }}
+          />
         )}
 
-        {/* Footer: Step Dots + Navigation Buttons */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-          {/* Progress dots */}
-          <div className="flex items-center gap-1.5">
-            {WHITEBOARD_TOUR_STEPS.map((s, idx) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => onStepChange(idx)}
-                aria-label={`Go to step ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === step
-                    ? "w-5 bg-brand"
-                    : idx < step
-                    ? "w-1.5 bg-brand/45 hover:bg-brand/70"
-                    : "w-1.5 bg-slate-200 hover:bg-slate-300"
-                }`}
-              />
-            ))}
-          </div>
+        {/* Top Sleek Progress Bar */}
+        <div className="h-1 w-full bg-slate-100 rounded-t-2xl overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-brand to-amber-500 transition-all duration-300 ease-out"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
 
-          <div className="flex items-center gap-1.5">
-            {step === 0 ? (
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
-              >
-                Skip
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onStepChange(step - 1)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                Back
-              </button>
-            )}
-
+        <div className="p-4 sm:p-5">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0 ring-1 ring-brand/20">
+                <StepIcon icon={currentStep.icon} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                    {step + 1} / {totalSteps}
+                  </span>
+                  {step === 0 && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-brand">
+                      Quick Tour
+                    </span>
+                  )}
+                </div>
+                <h3 className="mt-1 text-[14px] sm:text-[15px] font-extrabold text-slate-900 leading-snug tracking-tight">
+                  {currentStep.title}
+                </h3>
+              </div>
+            </div>
             <button
               type="button"
-              onClick={() => {
-                if (isLastStep) onClose();
-                else onStepChange(step + 1);
-              }}
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-brand text-white text-xs font-bold hover:bg-brand/90 shadow-xs transition cursor-pointer"
+              onClick={onClose}
+              className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer shrink-0"
+              title="Skip tour (Esc)"
+              aria-label="Skip tour"
             >
-              {isLastStep ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  Got it
-                </>
-              ) : (
-                <>
-                  {step === 0 ? "Start Tour" : "Next"}
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </>
-              )}
+              <X className="h-4 w-4" />
             </button>
+          </div>
+
+          {/* Body */}
+          <p className="mt-3 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+            {currentStep.description}
+          </p>
+
+          {currentStep.tip && (
+            <div className="mt-3 rounded-xl bg-slate-50/90 border border-slate-200/70 px-3 py-2 text-[11px] font-medium text-slate-600 leading-snug">
+              <span className="font-bold text-slate-800">Pro tip: </span>
+              {currentStep.tip}
+            </div>
+          )}
+
+          {/* Footer: Step Dots + Navigation */}
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {WHITEBOARD_TOUR_STEPS.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => onStepChange(idx)}
+                  aria-label={`Go to step ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                    idx === step
+                      ? "w-5 bg-brand"
+                      : idx < step
+                      ? "w-1.5 bg-brand/45 hover:bg-brand/70"
+                      : "w-1.5 bg-slate-200 hover:bg-slate-300"
+                  }`}
+                />
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {step === 0 ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer"
+                >
+                  Skip
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onStepChange(step - 1)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Back
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isLastStep) onClose();
+                  else onStepChange(step + 1);
+                }}
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shadow-sm transition cursor-pointer"
+              >
+                {isLastStep ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    Finish
+                  </>
+                ) : (
+                  <>
+                    {step === 0 ? "Start Tour" : "Next"}
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Subtle keyboard hint on desktop */}
+          <div className="hidden sm:flex items-center justify-between mt-2.5 text-[10px] text-slate-400 font-medium">
+            <span>Use ← / → keys to navigate</span>
+            <span>Esc to close</span>
           </div>
         </div>
       </div>
