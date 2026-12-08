@@ -16954,6 +16954,10 @@ export default function WhiteboardPage() {
                 />
                 {/* Photoshop-style Confirm (✓) & Cancel (✕) Floating Pill */}
                 <div
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -16961,11 +16965,19 @@ export default function WhiteboardPage() {
                   onTouchStart={(e) => e.stopPropagation()}
                   className={`absolute ${
                     screenY < 42 ? "top-full mt-2" : "bottom-full mb-2"
-                  } left-0 flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1 shadow-lg ring-1 ring-slate-900/5 z-20`}
+                  } left-0 flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1 shadow-lg ring-1 ring-slate-900/5 z-50 pointer-events-auto`}
                 >
                   <button
                     type="button"
-                    onClick={() => cancelInlineText(editingTextShapeId)}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      cancelInlineText(editingTextShapeId);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      cancelInlineText(editingTextShapeId);
+                    }}
                     className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                     title="Cancel (Esc)"
                     aria-label="Cancel text edit"
@@ -16974,7 +16986,15 @@ export default function WhiteboardPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => commitInlineText(editingTextShapeId)}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      commitInlineText(editingTextShapeId);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      commitInlineText(editingTextShapeId);
+                    }}
                     className="w-6 h-6 rounded-lg flex items-center justify-center bg-emerald-500 text-white hover:bg-emerald-600 shadow-2xs transition-colors cursor-pointer"
                     title="Confirm (Click outside)"
                     aria-label="Confirm text edit"
@@ -17064,17 +17084,26 @@ export default function WhiteboardPage() {
             const sy = b.minY * zoom + pan.y;
             return (
               <div
+                onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
                 onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
                 onTouchStart={(e) => e.stopPropagation()}
                 style={{
-                  left: Math.max(12, Math.min(sx, (canvasRef.current?.width || 800) - 90)),
-                  top: sy < 48 ? Math.min((b.maxY * zoom + pan.y) + 8, (canvasRef.current?.height || 600) - 44) : Math.max(8, sy - 40),
+                  left: Math.max(12, Math.min(sx, (canvasRef.current?.clientWidth || 800) - 90)),
+                  top: sy < 48 ? Math.min((b.maxY * zoom + pan.y) + 8, (canvasRef.current?.clientHeight || 600) - 44) : Math.max(8, sy - 40),
                 }}
-                className="absolute z-40 flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1 shadow-lg ring-1 ring-slate-900/5"
+                className="absolute z-50 pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1 shadow-lg ring-1 ring-slate-900/5"
               >
                 <button
                   type="button"
-                  onClick={cancelShapeAdjustment}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    cancelShapeAdjustment();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    cancelShapeAdjustment();
+                  }}
                   className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                   title="Cancel adjustment"
                   aria-label="Cancel adjustment"
@@ -17083,7 +17112,15 @@ export default function WhiteboardPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={commitShapeAdjustment}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    commitShapeAdjustment();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    commitShapeAdjustment();
+                  }}
                   className="w-6 h-6 rounded-lg flex items-center justify-center bg-emerald-500 text-white hover:bg-emerald-600 shadow-2xs transition-colors cursor-pointer"
                   title="Confirm adjustment"
                   aria-label="Confirm adjustment"
