@@ -2085,6 +2085,14 @@ export default function WhiteboardPage() {
     }
     showToast(`Ruler unit: ${RULER_UNIT_META[nextUnit].label} (${RULER_UNIT_META[nextUnit].short})`);
   };
+  const [selectedGuidelineId, setSelectedGuidelineId] = useState<string | null>(null);
+  const [lockGuidelines, setLockGuidelines] = useState<boolean>(false);
+  const [removingGuidelineId, setRemovingGuidelineId] = useState<string | null>(null);
+  const draggingGuidelineRef = useRef<{
+    id: string;
+    orientation: "horizontal" | "vertical";
+    removeOnDrop: boolean;
+  } | null>(null);
   const [showMouseTracer, setShowMouseTracer] = useState<boolean>(() => {
     try {
       return localStorage.getItem("gamat_whiteboard_mouse_tracer") === "1";
@@ -3080,6 +3088,18 @@ export default function WhiteboardPage() {
         return;
       }
 
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedGuidelineId) {
+        e.preventDefault();
+        if (lockGuidelines) {
+          showToast("Guidelines are locked 🔒");
+          return;
+        }
+        setGuidelines((prev) => prev.filter((g) => g.id !== selectedGuidelineId));
+        setSelectedGuidelineId(null);
+        showToast("Deleted guideline");
+        return;
+      }
+
       if (isCtrl && key === "a") {
         e.preventDefault();
         const allUnlockedOrVisible = shapes.filter((s) => !s.isHidden).map((s) => s.id);
@@ -3432,10 +3452,16 @@ export default function WhiteboardPage() {
     // Draw Smart Guidelines
     if (showGuidelines && guidelines.length > 0) {
       guidelines.forEach((g) => {
+        const isRemoving = g.id === removingGuidelineId;
+        const isSelected = g.id === selectedGuidelineId;
         ctx.save();
-        ctx.strokeStyle = g.color || "#3b82f6";
-        ctx.lineWidth = 1 / zoom;
-        ctx.setLineDash([4 / zoom, 4 / zoom]);
+        ctx.strokeStyle = isRemoving
+          ? "#ef4444"
+          : isSelected
+          ? "#f97316"
+          : g.color || "#3b82f6";
+        ctx.lineWidth = (isRemoving || isSelected ? 2 : 1) / zoom;
+        ctx.setLineDash(isRemoving ? [6 / zoom, 3 / zoom] : isSelected ? [] : [4 / zoom, 4 / zoom]);
         ctx.beginPath();
         if (g.orientation === "horizontal") {
           ctx.moveTo(-pan.x / zoom - 2000, g.position);
@@ -3486,7 +3512,7 @@ export default function WhiteboardPage() {
     });
 
     ctx.restore();
-  }, [shapes, currentShape, bgGrid, zoom, pan, selectedShapeIds, marqueeBox, defaultRiskReward, activeTool, cursorCoords, eraserSize, guidelines, showGuidelines, canvasAspectRatio, viewportTick, editingTextShapeId, showTransformControls, showPathNodes, activeTransformShapeId]);
+  }, [shapes, currentShape, bgGrid, zoom, pan, selectedShapeIds, marqueeBox, defaultRiskReward, activeTool, cursorCoords, eraserSize, guidelines, showGuidelines, selectedGuidelineId, removingGuidelineId, canvasAspectRatio, viewportTick, editingTextShapeId, showTransformControls, showPathNodes, activeTransformShapeId]);
 
   /* ------------------------- Tool Selection & Synced Categories ------------- */
 
@@ -4182,6 +4208,7 @@ export default function WhiteboardPage() {
           showToast("Confirm (✓) or Cancel (✕) adjustment first");
           return;
         }
+        setSelectedGuidelineId(null);
         if (hitShape.type === "fibo" && hitShape.fiboLevels && hitShape.fiboLevels.length > 0) {
           setActiveFiboLevels(hitShape.fiboLevels);
         }
@@ -4228,6 +4255,62 @@ export default function WhiteboardPage() {
           showToast("Confirm (✓) or Cancel (✕) adjustment first");
           return;
         }
+        if (showGuidelines && guidelines.length > 0) {
+          const hitGuide = guidelines.find((g) =>
+            g.orientation === "horizontal"
+              ? Math.abs(pt.y - g.position) <= 6 / zoom
+              : Math.abs(pt.x - g.position) <= 6 / zoom
+          );
+          if (hitGuide) {
+            setSelectedShapeIds([]);
+            setSelectedGuidelineId(hitGuide.id);
+            if (lockGuidelines) {
+              showToast("Guidelines are locked 🔒");
+              return;
+            }
+            draggingGuidelineRef.current = {
+              id: hitGuide.id,
+              orientation: hitGuide.orientation,
+              removeOnDrop: false,
+            };
+            const onGuideMove = (ev: MouseEvent) => {
+              const drag = draggingGuidelineRef.current;
+              const canvasEl = canvasRef.current;
+              if (!drag || !canvasEl) return;
+              const rect = canvasEl.getBoundingClientRect();
+              const localX = ev.clientX - rect.left;
+              const localY = ev.clientY - rect.top;
+              const worldX = (localX - pan.x) / zoom;
+              const worldY = (localY - pan.y) / zoom;
+              const inRuler =
+                drag.orientation === "horizontal"
+                  ? localY <= (showHorizontalRuler ? 20 : 4)
+                  : localX <= (showVerticalRuler ? 20 : 4);
+              drag.removeOnDrop = inRuler;
+              setRemovingGuidelineId(inRuler ? drag.id : null);
+              const nextPos = Math.round(drag.orientation === "horizontal" ? worldY : worldX);
+              setGuidelines((prev) =>
+                prev.map((g) => (g.id === drag.id ? { ...g, position: nextPos } : g))
+              );
+            };
+            const onGuideUp = () => {
+              window.removeEventListener("mousemove", onGuideMove);
+              window.removeEventListener("mouseup", onGuideUp);
+              const drag = draggingGuidelineRef.current;
+              draggingGuidelineRef.current = null;
+              setRemovingGuidelineId(null);
+              if (drag?.removeOnDrop) {
+                setGuidelines((prev) => prev.filter((g) => g.id !== drag.id));
+                setSelectedGuidelineId((curr) => (curr === drag.id ? null : curr));
+                showToast("Removed guideline");
+              }
+            };
+            window.addEventListener("mousemove", onGuideMove);
+            window.addEventListener("mouseup", onGuideUp);
+            return;
+          }
+        }
+        setSelectedGuidelineId(null);
         if (!e.shiftKey) {
           setSelectedShapeIds([]);
         }
@@ -12512,6 +12595,36 @@ export default function WhiteboardPage() {
                           </span>
                         </button>
 
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !snapToGuides;
+                            setSnapToGuides(next);
+                            showToast(next ? "Snap to Guides: ON" : "Snap to Guides: OFF");
+                          }}
+                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>Snap to Guides</span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${snapToGuides ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                            {snapToGuides ? "ON" : "OFF"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !lockGuidelines;
+                            setLockGuidelines(next);
+                            showToast(next ? "Guidelines Locked 🔒" : "Guidelines Unlocked");
+                          }}
+                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>Lock Guidelines</span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${lockGuidelines ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-500"}`}>
+                            {lockGuidelines ? "LOCKED" : "OFF"}
+                          </span>
+                        </button>
+
                         {/* Exact Coordinate Guide Creator */}
                         <div className="rounded-lg border border-slate-200 bg-slate-50/90 p-2 space-y-1.5">
                           <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
@@ -12589,40 +12702,60 @@ export default function WhiteboardPage() {
                         </div>
 
                         {guidelines.length > 0 && (
-                          <div className="space-y-1 pt-0.5">
-                            <div className="max-h-28 overflow-y-auto space-y-0.5 pr-0.5">
-                              {guidelines.map((g) => (
-                                <div
-                                  key={g.id}
-                                  className="flex items-center justify-between rounded-md bg-slate-50 px-2 py-1 text-[10.5px] text-slate-700"
+                          <div className="max-h-28 overflow-y-auto space-y-0.5 pr-0.5 pt-0.5">
+                            {guidelines.map((g) => (
+                              <div
+                                key={g.id}
+                                className={`flex items-center justify-between rounded-md px-2 py-1 text-[10.5px] ${
+                                  selectedGuidelineId === g.id
+                                    ? "bg-brand/10 text-brand font-semibold"
+                                    : "bg-slate-50 text-slate-700"
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedGuidelineId(g.id)}
+                                  className="font-mono text-left flex-1 cursor-pointer"
                                 >
-                                  <span className="font-mono">
-                                    <strong className="text-slate-900">{g.orientation === "horizontal" ? "Y" : "X"}:</strong>{" "}
-                                    {formatRulerValue(g.position, rulerUnit)}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setGuidelines((prev) => prev.filter((item) => item.id !== g.id))}
-                                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                                    title="Remove guide"
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setGuidelines([]);
-                                showToast("Cleared all guidelines");
-                              }}
-                              className="flex w-full items-center justify-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                            >
-                              <Trash2 className="h-3 w-3" /> Clear All ({guidelines.length})
-                            </button>
+                                  <strong className="text-slate-900">{g.orientation === "horizontal" ? "Y" : "X"}:</strong>{" "}
+                                  {formatRulerValue(g.position, rulerUnit)}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (lockGuidelines) {
+                                      showToast("Guidelines are locked 🔒");
+                                      return;
+                                    }
+                                    setGuidelines((prev) => prev.filter((item) => item.id !== g.id));
+                                    if (selectedGuidelineId === g.id) setSelectedGuidelineId(null);
+                                  }}
+                                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                  title="Remove guide"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
                           </div>
                         )}
+
+                        <button
+                          type="button"
+                          disabled={guidelines.length === 0}
+                          onClick={() => {
+                            if (lockGuidelines) {
+                              showToast("Unlock guidelines first to clear all 🔒");
+                              return;
+                            }
+                            setGuidelines([]);
+                            setSelectedGuidelineId(null);
+                            showToast("Cleared all guidelines");
+                          }}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-200/80 bg-rose-50/70 px-2 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100/80 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" /> Clear All Guidelines ({guidelines.length})
+                        </button>
                       </div>
                     )}
                   </div>
