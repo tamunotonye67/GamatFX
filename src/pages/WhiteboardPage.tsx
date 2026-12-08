@@ -12016,9 +12016,6 @@ export default function WhiteboardPage() {
                       <button type="button" onClick={() => { setMobileHeaderMenuOpen(false); setZoom(1); setPan({ x: 0, y: 0 }); }} className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium bg-slate-50 hover:bg-slate-100 text-left cursor-pointer">
                         <Maximize2 className="h-3.5 w-3.5 text-slate-600" /> Reset View
                       </button>
-                      <button type="button" onClick={() => { setMobileHeaderMenuOpen(false); setShortcutsOpen(true); }} className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium bg-slate-50 hover:bg-slate-100 text-left cursor-pointer">
-                        <Keyboard className="h-3.5 w-3.5 text-slate-600" /> Shortcuts
-                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -12061,16 +12058,6 @@ export default function WhiteboardPage() {
                           <Circle className="h-3.5 w-3.5" /> Nodes
                         </span>
                         <span className="text-[10px] font-bold">{showPathNodes ? "ON" : "OFF"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowCursorCoords(!showCursorCoords)}
-                        className={`flex items-center justify-between gap-1 rounded-xl px-3 py-2 text-xs font-medium text-left cursor-pointer ${showCursorCoords ? "bg-brand/10 text-brand" : "bg-slate-50 hover:bg-slate-100"}`}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <Crosshair className="h-3.5 w-3.5" /> Coords
-                        </span>
-                        <span className="text-[10px] font-bold">{showCursorCoords ? "ON" : "OFF"}</span>
                       </button>
                     </div>
                   )}
@@ -14842,9 +14829,9 @@ export default function WhiteboardPage() {
             className="w-full h-full block"
           />
 
-          {/* Live Teaching Mouse Tracer Overlay */}
+          {/* Live Teaching Mouse Tracer Overlay (Desktop/Tablet only) */}
           {showMouseTracer && tracerPos.visible && (
-            <div className="pointer-events-none absolute inset-0 overflow-hidden z-20 select-none">
+            <div className="hidden sm:block pointer-events-none absolute inset-0 overflow-hidden z-20 select-none">
               {tracerRipples.map((r) => (
                 <span
                   key={r.id}
