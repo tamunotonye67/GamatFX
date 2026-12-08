@@ -12,7 +12,12 @@ const RulerIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
 import { useState, useRef, useEffect, useMemo } from "react";
 import Logo from "../components/Logo";
 import WhiteboardTourOverlay from "../components/WhiteboardTourOverlay";
-import WhiteboardRulers from "../components/WhiteboardRulers";
+import WhiteboardRulers, {
+  type RulerUnit,
+  RULER_UNIT_META,
+  rulerUnitToPx,
+  formatRulerValue,
+} from "../components/WhiteboardRulers";
 import { navigate } from "../lib/router";
 import { formatAccountName } from "../lib/formatName";
 import {
@@ -1993,25 +1998,92 @@ export default function WhiteboardPage() {
     { id: "g2", orientation: "vertical", position: 500, color: "#3b82f6" },
   ]);
   const [showGuidelines, setShowGuidelines] = useState<boolean>(() => savedWbSettings.showGuidelines ?? true);
-  const [showRulers, setShowRulers] = useState<boolean>(() => {
+  const [showHorizontalRuler, setShowHorizontalRuler] = useState<boolean>(() => {
     try {
-      const val = localStorage.getItem("gamat_whiteboard_rulers");
-      return val === null ? true : val === "1";
+      const val = localStorage.getItem("gamat_whiteboard_ruler_h");
+      if (val !== null) return val === "1";
+      const legacy = localStorage.getItem("gamat_whiteboard_rulers");
+      return legacy === null ? true : legacy === "1";
     } catch {
       return true;
     }
   });
+  const [showVerticalRuler, setShowVerticalRuler] = useState<boolean>(() => {
+    try {
+      const val = localStorage.getItem("gamat_whiteboard_ruler_v");
+      if (val !== null) return val === "1";
+      const legacy = localStorage.getItem("gamat_whiteboard_rulers");
+      return legacy === null ? true : legacy === "1";
+    } catch {
+      return true;
+    }
+  });
+  const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() => {
+    try {
+      const val = localStorage.getItem("gamat_whiteboard_ruler_unit") as RulerUnit | null;
+      return val && val in RULER_UNIT_META ? val : "px";
+    } catch {
+      return "px";
+    }
+  });
+  const [viewSubmenu, setViewSubmenu] = useState<"rulers" | "guides" | null>(null);
+  const [guideCoordOrientation, setGuideCoordOrientation] = useState<"horizontal" | "vertical">("horizontal");
+  const [guideCoordValue, setGuideCoordValue] = useState<string>("300");
+
+  const showRulers = showHorizontalRuler || showVerticalRuler;
+
+  const setRulersBoth = (next: boolean) => {
+    setShowHorizontalRuler(next);
+    setShowVerticalRuler(next);
+    try {
+      localStorage.setItem("gamat_whiteboard_ruler_h", next ? "1" : "0");
+      localStorage.setItem("gamat_whiteboard_ruler_v", next ? "1" : "0");
+      localStorage.setItem("gamat_whiteboard_rulers", next ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const toggleRulers = () => {
-    setShowRulers((prev) => {
+    const next = !showRulers;
+    setRulersBoth(next);
+    showToast(next ? "Rulers: ON (Drag from rulers to add guides)" : "Rulers: OFF");
+  };
+
+  const toggleHorizontalRuler = () => {
+    setShowHorizontalRuler((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("gamat_whiteboard_rulers", next ? "1" : "0");
+        localStorage.setItem("gamat_whiteboard_ruler_h", next ? "1" : "0");
       } catch {
-        // ignore storage errors
+        // ignore
       }
-      showToast(next ? "Rulers: ON (Drag from rulers to add guides)" : "Rulers: OFF");
+      showToast(next ? "Horizontal Ruler: ON" : "Horizontal Ruler: OFF");
       return next;
     });
+  };
+
+  const toggleVerticalRuler = () => {
+    setShowVerticalRuler((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("gamat_whiteboard_ruler_v", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      showToast(next ? "Vertical Ruler: ON" : "Vertical Ruler: OFF");
+      return next;
+    });
+  };
+
+  const handleRulerUnitChange = (nextUnit: RulerUnit) => {
+    setRulerUnit(nextUnit);
+    try {
+      localStorage.setItem("gamat_whiteboard_ruler_unit", nextUnit);
+    } catch {
+      // ignore
+    }
+    showToast(`Ruler unit: ${RULER_UNIT_META[nextUnit].label} (${RULER_UNIT_META[nextUnit].short})`);
   };
   const [showMouseTracer, setShowMouseTracer] = useState<boolean>(() => {
     try {
@@ -12324,49 +12396,236 @@ export default function WhiteboardPage() {
 
                   <div className="w-full h-px bg-slate-300 my-1" />
 
-                  <button
-                    type="button"
-                    onClick={toggleRulers}
-                    className="flex w-full items-center justify-between rounded-none px-3 py-1.5 text-left text-xs font-medium hover:bg-slate-200 hover:text-slate-950 transition cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <RulerIcon className="h-3.5 w-3.5 text-slate-600 stroke-[1.5]" /> Rulers <span className="text-[10px] text-slate-400 font-mono">Ctrl+R</span>
-                    </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-none ${showRulers ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
-                      {showRulers ? "ON" : "OFF"}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowGuidelines(!showGuidelines);
-                      showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
-                    }}
-                    className="flex w-full items-center justify-between rounded-none px-3 py-1.5 text-left text-xs font-medium hover:bg-slate-200 hover:text-slate-950 transition cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <RulerIcon className="h-3.5 w-3.5 text-slate-600 stroke-[1.5]" /> Smart Guidelines
-                    </span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-none ${showGuidelines ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
-                      {showGuidelines ? "ON" : "OFF"}
-                    </span>
-                  </button>
-
-                  {guidelines.length > 0 && (
+                  {/* RULERS SUBMENU */}
+                  <div>
                     <button
                       type="button"
-                      onClick={() => {
-                        setGuidelines([]);
-                        showToast("Cleared all guidelines");
-                      }}
-                      className="flex w-full items-center justify-between rounded-none px-3 py-1.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      onClick={() => setViewSubmenu((prev) => (prev === "rulers" ? null : "rulers"))}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                        viewSubmenu === "rulers" ? "bg-slate-100 text-slate-950 font-semibold" : "hover:bg-slate-100 hover:text-slate-950"
+                      }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" /> Clear Guidelines ({guidelines.length})
+                        <RulerIcon className="h-3.5 w-3.5 text-slate-600 stroke-[1.5]" /> Rulers
+                        <span className="text-[10px] text-slate-400 font-mono">Ctrl+R</span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${showRulers ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
+                          {showRulers ? "ON" : "OFF"}
+                        </span>
+                        <ChevronRight className={`h-3.5 w-3.5 text-slate-400 transition-transform ${viewSubmenu === "rulers" ? "rotate-90" : ""}`} />
                       </span>
                     </button>
-                  )}
+
+                    {viewSubmenu === "rulers" && (
+                      <div className="mt-1 ml-3 pl-2.5 border-l-2 border-slate-200 space-y-1 py-1">
+                        <button
+                          type="button"
+                          onClick={toggleRulers}
+                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>Show Both Rulers</span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler && showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                            {showHorizontalRuler && showVerticalRuler ? "ON" : "OFF"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={toggleHorizontalRuler}
+                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>Horizontal Ruler (Top)</span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                            {showHorizontalRuler ? "ON" : "OFF"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={toggleVerticalRuler}
+                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>Vertical Ruler (Left)</span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                            {showVerticalRuler ? "ON" : "OFF"}
+                          </span>
+                        </button>
+                        <div className="pt-1 border-t border-slate-100">
+                          <p className="px-2 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                            Units
+                          </p>
+                          <div className="grid grid-cols-3 gap-1 px-1">
+                            {(Object.keys(RULER_UNIT_META) as RulerUnit[]).map((u) => (
+                              <button
+                                key={u}
+                                type="button"
+                                onClick={() => handleRulerUnitChange(u)}
+                                className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
+                                  rulerUnit === u
+                                    ? "bg-slate-900 text-white"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                }`}
+                                title={RULER_UNIT_META[u].label}
+                              >
+                                {RULER_UNIT_META[u].short}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* SMART GUIDELINES SUBMENU */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setViewSubmenu((prev) => (prev === "guides" ? null : "guides"))}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                        viewSubmenu === "guides" ? "bg-slate-100 text-slate-950 font-semibold" : "hover:bg-slate-100 hover:text-slate-950"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <RulerIcon className="h-3.5 w-3.5 text-slate-600 stroke-[1.5]" /> Smart Guidelines
+                        <span className="text-[10px] text-slate-400 font-mono">Ctrl+;</span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
+                          {showGuidelines ? "ON" : "OFF"}
+                        </span>
+                        <ChevronRight className={`h-3.5 w-3.5 text-slate-400 transition-transform ${viewSubmenu === "guides" ? "rotate-90" : ""}`} />
+                      </span>
+                    </button>
+
+                    {viewSubmenu === "guides" && (
+                      <div className="mt-1 ml-3 pl-2.5 border-l-2 border-slate-200 space-y-2 py-1 pr-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowGuidelines(!showGuidelines);
+                            showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
+                          }}
+                          className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>Show Guidelines</span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                            {showGuidelines ? "ON" : "OFF"}
+                          </span>
+                        </button>
+
+                        {/* Exact Coordinate Guide Creator */}
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/90 p-2 space-y-1.5">
+                          <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
+                            New Guide at Coordinate
+                          </p>
+                          <div className="grid grid-cols-2 gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setGuideCoordOrientation("horizontal")}
+                              className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
+                                guideCoordOrientation === "horizontal"
+                                  ? "bg-slate-900 text-white"
+                                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                              }`}
+                            >
+                              Horizontal (Y)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setGuideCoordOrientation("vertical")}
+                              className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
+                                guideCoordOrientation === "vertical"
+                                  ? "bg-slate-900 text-white"
+                                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                              }`}
+                            >
+                              Vertical (X)
+                            </button>
+                          </div>
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const num = Number(guideCoordValue);
+                              if (!Number.isFinite(num)) {
+                                showToast("Enter a valid coordinate number");
+                                return;
+                              }
+                              const posPx = Math.round(rulerUnitToPx(num, rulerUnit));
+                              if (!showGuidelines) setShowGuidelines(true);
+                              setGuidelines((prev) => [
+                                ...prev,
+                                {
+                                  id: `g_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                  orientation: guideCoordOrientation,
+                                  position: posPx,
+                                  color: "#3b82f6",
+                                },
+                              ]);
+                              showToast(
+                                `Added ${guideCoordOrientation} guide at ${num}${RULER_UNIT_META[rulerUnit].short}`
+                              );
+                            }}
+                            className="flex items-center gap-1"
+                          >
+                            <div className="relative flex-1">
+                              <input
+                                type="number"
+                                step="any"
+                                value={guideCoordValue}
+                                onChange={(e) => setGuideCoordValue(e.target.value)}
+                                placeholder="0"
+                                className="w-full rounded-md border border-slate-200 bg-white pl-2 pr-7 py-1 text-[11px] font-mono text-slate-900 outline-none focus:border-brand"
+                              />
+                              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono font-bold text-slate-400 pointer-events-none">
+                                {RULER_UNIT_META[rulerUnit].short}
+                              </span>
+                            </div>
+                            <button
+                              type="submit"
+                              className="rounded-md bg-brand px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand/90 transition cursor-pointer shrink-0"
+                            >
+                              Add
+                            </button>
+                          </form>
+                        </div>
+
+                        {guidelines.length > 0 && (
+                          <div className="space-y-1 pt-0.5">
+                            <div className="max-h-28 overflow-y-auto space-y-0.5 pr-0.5">
+                              {guidelines.map((g) => (
+                                <div
+                                  key={g.id}
+                                  className="flex items-center justify-between rounded-md bg-slate-50 px-2 py-1 text-[10.5px] text-slate-700"
+                                >
+                                  <span className="font-mono">
+                                    <strong className="text-slate-900">{g.orientation === "horizontal" ? "Y" : "X"}:</strong>{" "}
+                                    {formatRulerValue(g.position, rulerUnit)}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setGuidelines((prev) => prev.filter((item) => item.id !== g.id))}
+                                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                    title="Remove guide"
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setGuidelines([]);
+                                showToast("Cleared all guidelines");
+                              }}
+                              className="flex w-full items-center justify-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" /> Clear All ({guidelines.length})
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
                   <button
                     type="button"
@@ -13760,7 +14019,12 @@ export default function WhiteboardPage() {
         {/* Central Whiteboard Drawing Canvas */}
         <main className="flex-1 relative overflow-hidden">
           <WhiteboardRulers
-            visible={showRulers}
+            showHorizontal={showHorizontalRuler}
+            showVertical={showVerticalRuler}
+            unit={rulerUnit}
+            onUnitChange={handleRulerUnitChange}
+            onToggleHorizontal={toggleHorizontalRuler}
+            onToggleVertical={toggleVerticalRuler}
             pan={pan}
             zoom={zoom}
             cursorWorld={cursorCoords}
@@ -13779,13 +14043,13 @@ export default function WhiteboardPage() {
                   color: "#3b82f6",
                 },
               ]);
-              showToast(`Added ${orientation} guideline at ${position}px`);
+              showToast(`Added ${orientation} guideline at ${formatRulerValue(position, rulerUnit)}`);
             }}
           />
 
           {/* Vertical Floating Tool Options Strip (Size & Color) at far bottom-left next to tools */}
           {["eraser", "pencil", "highlighter", "line", "arrow", "bezier", "rectangle", "circle", "diamond", "text", "sticky", "annotation"].includes(activeTool) && (
-            <div className={`absolute bottom-16 ${showRulers ? "left-7 sm:left-8" : "left-2.5 sm:left-3.5"} sm:bottom-4 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none animate-in fade-in duration-150`}>
+            <div className={`absolute bottom-16 ${showVerticalRuler ? "left-7 sm:left-8" : "left-2.5 sm:left-3.5"} sm:bottom-4 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none animate-in fade-in duration-150`}>
               {activeTool === "eraser" ? (
                 <>
                   {[
