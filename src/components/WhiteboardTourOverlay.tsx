@@ -206,7 +206,7 @@ export default function WhiteboardTourOverlay({
 
   const isMobile = viewport.w < 640;
   const cardWidth = isMobile ? Math.min(viewport.w - 24, 368) : 376;
-  const estimatedCardHeight = 250;
+  const estimatedCardHeight = 260;
   const margin = 14;
 
   // Compute floating card position + directional caret pointing to the spotlighted element
@@ -231,7 +231,6 @@ export default function WhiteboardTourOverlay({
     let left = viewport.w / 2 - cardWidth / 2;
 
     if (!isMobile && spaceRight >= cardWidth + 28) {
-      // Card sits to the right -> caret points left
       left = targetRect.left + targetRect.width + 18;
       top = Math.min(
         Math.max(margin, targetRect.top + 8),
@@ -243,7 +242,6 @@ export default function WhiteboardTourOverlay({
         estimatedCardHeight - 32
       );
     } else if (!isMobile && spaceLeft >= cardWidth + 28) {
-      // Card sits to the left -> caret points right
       left = targetRect.left - cardWidth - 18;
       top = Math.min(
         Math.max(margin, targetRect.top + 8),
@@ -255,7 +253,6 @@ export default function WhiteboardTourOverlay({
         estimatedCardHeight - 32
       );
     } else if (spaceBelow >= estimatedCardHeight + 22) {
-      // Card sits below -> caret points top
       top = targetRect.top + targetRect.height + 16;
       left = Math.min(
         Math.max(margin, targetRect.left + targetRect.width / 2 - cardWidth / 2),
@@ -267,7 +264,6 @@ export default function WhiteboardTourOverlay({
         cardWidth - 28
       );
     } else if (spaceAbove >= estimatedCardHeight + 22) {
-      // Card sits above -> caret points bottom
       top = Math.max(margin, targetRect.top - estimatedCardHeight - 16);
       left = Math.min(
         Math.max(margin, targetRect.left + targetRect.width / 2 - cardWidth / 2),
@@ -290,6 +286,10 @@ export default function WhiteboardTourOverlay({
     };
   }
 
+  const glideStyle: React.CSSProperties = {
+    transition: "all 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+  };
+
   return (
     <div
       className="fixed inset-0 z-[320] pointer-events-none select-none"
@@ -297,67 +297,64 @@ export default function WhiteboardTourOverlay({
       aria-modal="true"
       aria-label="Whiteboard onboarding tour"
     >
-      {/* Hidden SVG Mask Definition for seamless rounded-corner blur + dim cutout */}
-      <svg
-        className="fixed inset-0 w-0 h-0 pointer-events-none"
-        aria-hidden="true"
-      >
-        <defs>
-          <mask id="wb-tour-spotlight-mask">
-            <rect x="0" y="0" width="100%" height="100%" fill="white" />
-            {targetRect && (
-              <rect
-                x={targetRect.left}
-                y={targetRect.top}
-                width={targetRect.width}
-                height={targetRect.height}
-                rx={14}
-                ry={14}
-                fill="black"
-                style={{
-                  transition: "all 340ms cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-              />
-            )}
-          </mask>
-        </defs>
-      </svg>
+      {/* 4-Panel Blurred & Dimmed Backdrop around Spotlight Cutout (works reliably in all browsers) */}
+      {targetRect ? (
+        <>
+          <div
+            className="fixed left-0 right-0 top-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            style={{ height: `${targetRect.top}px`, ...glideStyle }}
+          />
+          <div
+            className="fixed left-0 right-0 bottom-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            style={{ top: `${targetRect.top + targetRect.height}px`, ...glideStyle }}
+          />
+          <div
+            className="fixed left-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            style={{
+              top: `${targetRect.top}px`,
+              width: `${targetRect.left}px`,
+              height: `${targetRect.height}px`,
+              ...glideStyle,
+            }}
+          />
+          <div
+            className="fixed right-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            style={{
+              top: `${targetRect.top}px`,
+              left: `${targetRect.left + targetRect.width}px`,
+              height: `${targetRect.height}px`,
+              ...glideStyle,
+            }}
+          />
 
-      {/* Single unified blurred + dimmed backdrop using the rounded SVG mask */}
-      <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto transition-opacity duration-300"
-        style={{
-          WebkitMask: targetRect ? "url(#wb-tour-spotlight-mask)" : undefined,
-          mask: targetRect ? "url(#wb-tour-spotlight-mask)" : undefined,
-        }}
-      />
-
-      {/* Gliding Spotlight Ring + Subtle Beacon */}
-      {targetRect && (
-        <div
-          className="fixed rounded-[14px] ring-2 ring-white/90 shadow-[0_0_0_4px_rgba(249,115,22,0.35),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-none"
-          style={{
-            top: `${targetRect.top}px`,
-            left: `${targetRect.left}px`,
-            width: `${targetRect.width}px`,
-            height: `${targetRect.height}px`,
-            transition: "all 340ms cubic-bezier(0.22, 1, 0.36, 1)",
-          }}
-        >
-          {/* Classic subtle pulsing beacon on the spotlight corner */}
-          <span className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
-            <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-brand ring-2 ring-white shadow-sm" />
-          </span>
-        </div>
+          {/* Gliding Spotlight Ring + Subtle Pulsing Beacon */}
+          <div
+            className="fixed rounded-xl ring-2 ring-white/95 shadow-[0_0_0_4px_rgba(249,115,22,0.35),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-none"
+            style={{
+              top: `${targetRect.top}px`,
+              left: `${targetRect.left}px`,
+              width: `${targetRect.width}px`,
+              height: `${targetRect.height}px`,
+              ...glideStyle,
+            }}
+          >
+            <span className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-brand ring-2 ring-white shadow-sm" />
+            </span>
+          </div>
+        </>
+      ) : (
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto transition-opacity duration-300" />
       )}
 
       {/* Floating Modern Classic Explanation Card */}
       <div
-        className="fixed pointer-events-auto rounded-2xl border border-slate-200/90 bg-white/98 backdrop-blur-xl shadow-[0_24px_64px_-12px_rgba(15,23,42,0.35)] ring-1 ring-slate-900/5 overflow-visible animate-in fade-in zoom-in-95"
+        className="fixed pointer-events-auto rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_64px_-12px_rgba(15,23,42,0.38)] ring-1 ring-slate-900/5 animate-in fade-in zoom-in-95"
         style={{
           ...cardStyle,
-          transition: "top 340ms cubic-bezier(0.22, 1, 0.36, 1), left 340ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition:
+            "top 320ms cubic-bezier(0.22, 1, 0.36, 1), left 320ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         {/* Directional Caret Pointer */}
@@ -386,15 +383,7 @@ export default function WhiteboardTourOverlay({
           />
         )}
 
-        {/* Top Sleek Progress Bar */}
-        <div className="h-1 w-full bg-slate-100 rounded-t-2xl overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-brand to-amber-500 transition-all duration-300 ease-out"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-
-        <div className="p-4 sm:p-5">
+        <div className="relative z-10 rounded-2xl bg-white p-4 sm:p-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -428,13 +417,21 @@ export default function WhiteboardTourOverlay({
             </button>
           </div>
 
+          {/* Sleek inline progress bar */}
+          <div className="mt-3 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-brand to-amber-500 transition-all duration-300 ease-out"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
           {/* Body */}
           <p className="mt-3 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
             {currentStep.description}
           </p>
 
           {currentStep.tip && (
-            <div className="mt-3 rounded-xl bg-slate-50/90 border border-slate-200/70 px-3 py-2 text-[11px] font-medium text-slate-600 leading-snug">
+            <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2 text-[11px] font-medium text-slate-600 leading-snug">
               <span className="font-bold text-slate-800">Pro tip: </span>
               {currentStep.tip}
             </div>
