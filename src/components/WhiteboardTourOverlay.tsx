@@ -308,19 +308,19 @@ export default function WhiteboardTourOverlay({
       aria-modal="true"
       aria-label="Whiteboard onboarding tour"
     >
-      {/* 4-Panel Blurred & Dimmed Backdrop around Spotlight Cutout */}
+      {/* 4-Panel Blurred Backdrop + Native SVG Rounded-Corner Dim Cutout (eliminates pointed corner edges) */}
       {targetRect ? (
         <>
           <div
-            className="fixed left-0 right-0 top-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            className="fixed left-0 right-0 top-0 backdrop-blur-[4px] pointer-events-auto"
             style={{ height: `${targetRect.top}px`, ...glideStyle }}
           />
           <div
-            className="fixed left-0 right-0 bottom-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            className="fixed left-0 right-0 bottom-0 backdrop-blur-[4px] pointer-events-auto"
             style={{ top: `${targetRect.top + targetRect.height}px`, ...glideStyle }}
           />
           <div
-            className="fixed left-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            className="fixed left-0 backdrop-blur-[4px] pointer-events-auto"
             style={{
               top: `${targetRect.top}px`,
               width: `${targetRect.left}px`,
@@ -329,7 +329,7 @@ export default function WhiteboardTourOverlay({
             }}
           />
           <div
-            className="fixed right-0 bg-slate-950/60 backdrop-blur-[4px] pointer-events-auto"
+            className="fixed right-0 backdrop-blur-[4px] pointer-events-auto"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left + targetRect.width}px`,
@@ -337,6 +337,35 @@ export default function WhiteboardTourOverlay({
               ...glideStyle,
             }}
           />
+
+          <svg
+            className="fixed inset-0 w-full h-full pointer-events-none"
+            aria-hidden="true"
+          >
+            <defs>
+              <mask id="wb-tour-dim-mask">
+                <rect x="0" y="0" width="100%" height="100%" fill="white" />
+                <rect
+                  x={targetRect.left}
+                  y={targetRect.top}
+                  width={targetRect.width}
+                  height={targetRect.height}
+                  rx={12}
+                  ry={12}
+                  fill="black"
+                  style={glideStyle}
+                />
+              </mask>
+            </defs>
+            <rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="rgba(2, 6, 23, 0.60)"
+              mask="url(#wb-tour-dim-mask)"
+            />
+          </svg>
 
           {/* Gliding Spotlight Ring + Click Shield */}
           <div
