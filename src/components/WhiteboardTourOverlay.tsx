@@ -410,7 +410,7 @@ export default function WhiteboardTourOverlay({
               y="0"
               width="100%"
               height="100%"
-              fill="rgba(2, 6, 23, 0.60)"
+              fill="rgba(2, 6, 23, 0.72)"
               mask="url(#wb-tour-dim-mask)"
             />
           </svg>
@@ -433,7 +433,7 @@ export default function WhiteboardTourOverlay({
           </div>
         </>
       ) : (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-[6px] pointer-events-auto transition-opacity duration-300" />
+        <div className="fixed inset-0 bg-slate-950/82 backdrop-blur-[8px] pointer-events-auto transition-opacity duration-300" />
       )}
 
       {/* STEP 0: UNBOXED OPEN-STAGE WELCOME WITH STREAMING TOOL & PANEL ICONS HIDING BEHIND THE TOUR ICON */}
