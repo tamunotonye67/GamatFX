@@ -188,18 +188,24 @@ export default function WhiteboardTourOverlay({
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         onClose();
       } else if (e.key === "ArrowRight" || e.key === "Enter") {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         if (isLastStep) onClose();
         else onStepChange(step + 1);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         if (step > 0) onStepChange(step - 1);
       }
     };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    window.addEventListener("keydown", handleKey, { capture: true });
+    return () => window.removeEventListener("keydown", handleKey, { capture: true });
   }, [isOpen, step, isLastStep, onClose, onStepChange]);
 
   if (!isOpen) return null;
