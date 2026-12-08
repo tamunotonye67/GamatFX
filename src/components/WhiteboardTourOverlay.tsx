@@ -298,7 +298,7 @@ export default function WhiteboardTourOverlay({
 
   return (
     <div
-      className="fixed inset-0 z-[320] pointer-events-none select-none"
+      className="fixed inset-0 z-[320] pointer-events-auto select-none"
       role="dialog"
       aria-modal="true"
       aria-label="Whiteboard onboarding tour"
@@ -333,9 +333,9 @@ export default function WhiteboardTourOverlay({
             }}
           />
 
-          {/* Gliding Spotlight Ring + Subtle Pulsing Beacon */}
+          {/* Gliding Spotlight Ring + Click Shield (keeps highlighted UI crisp while blocking clicks) */}
           <div
-            className="fixed rounded-xl ring-2 ring-white/95 shadow-[0_0_0_4px_rgba(249,115,22,0.35),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-none"
+            className="fixed rounded-xl ring-2 ring-white/95 shadow-[0_0_0_4px_rgba(249,115,22,0.35),0_20px_50px_rgba(15,23,42,0.45)] pointer-events-auto cursor-default"
             style={{
               top: `${targetRect.top}px`,
               left: `${targetRect.left}px`,
