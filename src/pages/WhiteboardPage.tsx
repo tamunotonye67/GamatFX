@@ -12607,7 +12607,12 @@ export default function WhiteboardPage() {
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <RulerIcon className="h-3.5 w-3.5 text-slate-600 stroke-[1.5]" /> Smart Guidelines
+                        <svg className="h-3.5 w-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                          <path d="M3 8h18" strokeDasharray="3 3" />
+                          <path d="M3 16h18" strokeDasharray="3 3" />
+                          <path d="M9 3v18" strokeDasharray="3 3" />
+                        </svg>
+                        Smart Guidelines
                         <span className="text-[10px] text-slate-400 font-mono">Ctrl+;</span>
                       </span>
                       <span className="flex items-center gap-1.5">

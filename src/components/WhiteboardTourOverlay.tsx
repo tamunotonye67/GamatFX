@@ -354,6 +354,38 @@ export default function WhiteboardTourOverlay({
             opacity: 0;
           }
         }
+        @keyframes wbMascotFloat {
+          0%, 100% {
+            transform: translateY(0px) rotate(-1deg);
+          }
+          50% {
+            transform: translateY(-7px) rotate(1.5deg);
+          }
+        }
+        @keyframes wbMascotThumbLeft {
+          0%, 100% {
+            transform: rotate(-6deg) translateY(0px);
+          }
+          50% {
+            transform: rotate(8deg) translateY(-4px);
+          }
+        }
+        @keyframes wbMascotThumbRight {
+          0%, 100% {
+            transform: rotate(6deg) translateY(0px);
+          }
+          50% {
+            transform: rotate(-8deg) translateY(-4px);
+          }
+        }
+        @keyframes wbMascotBlink {
+          0%, 44%, 48%, 92%, 96%, 100% {
+            transform: scaleY(1);
+          }
+          46%, 94% {
+            transform: scaleY(0.12);
+          }
+        }
       `}</style>
 
       {/* 4-Panel Blurred Backdrop + Native SVG Rounded-Corner Dim Cutout */}
@@ -471,22 +503,112 @@ export default function WhiteboardTourOverlay({
 
           {/* Center Floating Tour Hub & Typography (No Card Box) */}
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[min(calc(100vw-32px),440px)] flex flex-col items-center text-center pointer-events-auto animate-in fade-in zoom-in-95 duration-300">
-            {/* Bright Revolving Tour Icon (z-20 so streaming icons tuck cleanly behind it) */}
-            <div className="relative mb-6 h-24 w-24 flex items-center justify-center">
-              <div className="absolute -inset-2 rounded-full bg-white/20 blur-xl" />
-              <div
-                className="absolute inset-0 rounded-full p-[3px]"
-                style={{
-                  background:
-                    "conic-gradient(from 0deg, #f97316, #fbbf24, rgba(255,255,255,0.85) 55%, rgba(255,255,255,0.25) 80%, #f97316)",
-                  animation: "spin 5s linear infinite",
-                }}
+            {/* Animated Greeting Mascot (z-20 so streaming icons tuck cleanly behind it) */}
+            <div className="relative mb-4 flex items-center justify-center">
+              <div className="absolute -inset-4 rounded-full bg-sky-400/20 blur-2xl pointer-events-none" />
+              <svg
+                viewBox="0 0 220 155"
+                className="relative z-10 w-44 h-32 drop-shadow-[0_12px_28px_rgba(15,23,42,0.45)] overflow-visible"
+                style={{ animation: "wbMascotFloat 3.2s ease-in-out infinite" }}
+                aria-hidden="true"
               >
-                <div className="h-full w-full rounded-full bg-white" />
-              </div>
-              <div className="relative z-10 h-[72px] w-[72px] rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-brand shadow-xl">
-                <Compass className="h-8 w-8" />
-              </div>
+                {/* Left Thumbs-Up Hand */}
+                <g
+                  style={{
+                    transformOrigin: "72px 86px",
+                    animation: "wbMascotThumbLeft 1.9s ease-in-out infinite",
+                  }}
+                >
+                  <path
+                    d="M78 72 L55 56 C55 56 54 30 43 24 C34 19 30 33 34 46 C22 48 18 62 24 72 C17 80 18 96 28 103 C24 114 33 124 47 121 C57 119 68 105 76 102 Z"
+                    fill="#cfe5ff"
+                    stroke="#0f172a"
+                    strokeWidth="4.2"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                  {/* Knuckle creases */}
+                  <path
+                    d="M34 55 C41 55 46 59 46 65 M27 74 C35 74 42 78 42 84 M31 94 C39 94 45 98 44 104"
+                    fill="none"
+                    stroke="#0f172a"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </g>
+
+                {/* Right Thumbs-Up Hand */}
+                <g
+                  style={{
+                    transformOrigin: "148px 86px",
+                    animation: "wbMascotThumbRight 1.9s ease-in-out infinite",
+                  }}
+                >
+                  <path
+                    d="M142 78 L166 64 C166 64 171 38 182 34 C191 31 193 45 188 57 C199 61 201 75 194 84 C200 93 197 109 187 114 C189 125 179 134 166 129 C156 125 147 111 140 107 Z"
+                    fill="#cfe5ff"
+                    stroke="#0f172a"
+                    strokeWidth="4.2"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                  {/* Knuckle creases */}
+                  <path
+                    d="M186 67 C179 66 174 70 173 75 M191 86 C183 85 177 89 176 94 M185 105 C177 104 172 108 172 113"
+                    fill="none"
+                    stroke="#0f172a"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </g>
+
+                {/* Puffy Cloud Body */}
+                <path
+                  d="M72 78 C64 64 76 47 91 52 C95 36 116 34 124 47 C139 39 156 53 148 69 C158 80 150 99 135 99 C130 113 110 116 101 106 C86 114 68 100 72 78 Z"
+                  fill="#cfe5ff"
+                  stroke="#0f172a"
+                  strokeWidth="4.2"
+                  strokeLinejoin="round"
+                />
+
+                {/* Expressive Eyebrows */}
+                <path
+                  d="M92 55 Q99 50 106 54 M121 53 Q128 49 134 54"
+                  fill="none"
+                  stroke="#0f172a"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                />
+
+                {/* Blinking Expressive Eyes */}
+                <g
+                  style={{
+                    transformOrigin: "112px 72px",
+                    animation: "wbMascotBlink 4.2s ease-in-out infinite",
+                  }}
+                >
+                  {/* Left Eye */}
+                  <ellipse cx="99" cy="72" rx="8.5" ry="11" fill="#ffffff" stroke="#0f172a" strokeWidth="3" />
+                  <path d="M90.8 70 Q99 63 107.2 70 L107.2 66 Q99 59 90.8 66 Z" fill="#93c5fd" stroke="#0f172a" strokeWidth="2.2" />
+                  <ellipse cx="101" cy="73" rx="3.4" ry="4.5" fill="#0f172a" />
+                  <circle cx="102.3" cy="71.2" r="1.2" fill="#ffffff" />
+
+                  {/* Right Eye */}
+                  <ellipse cx="122" cy="71" rx="8.5" ry="11" fill="#ffffff" stroke="#0f172a" strokeWidth="3" />
+                  <path d="M113.8 69 Q122 62 130.2 69 L130.2 65 Q122 58 113.8 65 Z" fill="#93c5fd" stroke="#0f172a" strokeWidth="2.2" />
+                  <ellipse cx="123" cy="72" rx="3.4" ry="4.5" fill="#0f172a" />
+                  <circle cx="124.3" cy="70.2" r="1.2" fill="#ffffff" />
+                </g>
+
+                {/* Cheerful Smile */}
+                <path
+                  d="M101 91 Q113 98 126 89"
+                  fill="none"
+                  stroke="#0f172a"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+              </svg>
             </div>
 
             <h2 className="text-2xl sm:text-[26px] font-extrabold text-white tracking-tight drop-shadow-sm">
