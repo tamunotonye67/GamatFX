@@ -261,8 +261,10 @@ export default function TourWelcomeMascot({ className = "w-52 h-36" }: TourWelco
       >
         <defs>
           <radialGradient id={haloId} cx="50%" cy="52%" r="50%">
-            <stop offset="0%" stopColor="#dc3545" stopOpacity="0.42" />
-            <stop offset="58%" stopColor="#f43f5e" stopOpacity="0.14" />
+            <stop offset="0%" stopColor="#dc3545" stopOpacity="0.34" />
+            <stop offset="28%" stopColor="#dc3545" stopOpacity="0.20" />
+            <stop offset="54%" stopColor="#f43f5e" stopOpacity="0.09" />
+            <stop offset="78%" stopColor="#dc3545" stopOpacity="0.025" />
             <stop offset="100%" stopColor="#dc3545" stopOpacity="0" />
           </radialGradient>
           <linearGradient id={bodyGradId} gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="202">

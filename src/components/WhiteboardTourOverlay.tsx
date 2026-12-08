@@ -100,6 +100,9 @@ interface WhiteboardTourOverlayProps {
   onClose: () => void;
 }
 
+const TOUR_DITHER_SVG =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.6' intercept='-0.8'/%3E%3CfeFuncG type='linear' slope='2.6' intercept='-0.8'/%3E%3CfeFuncB type='linear' slope='2.6' intercept='-0.8'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
+
 const STREAM_ICONS = [
   // Top-left & mid-left & bottom-left (Tools)
   { Icon: MousePointer, color: "text-amber-300", sx: "-42vw", sy: "-34vh", rot: "-16deg", delay: "0s" },
@@ -393,8 +396,10 @@ export default function WhiteboardTourOverlay({
           >
             <defs>
               <linearGradient id="wb-tour-dim-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="rgba(60, 12, 22, 0.76)" />
+                <stop offset="0%" stopColor="rgba(58, 12, 22, 0.76)" />
+                <stop offset="28%" stopColor="rgba(30, 10, 18, 0.77)" />
                 <stop offset="52%" stopColor="rgba(14, 9, 15, 0.78)" />
+                <stop offset="76%" stopColor="rgba(30, 10, 17, 0.77)" />
                 <stop offset="100%" stopColor="rgba(50, 10, 19, 0.76)" />
               </linearGradient>
               <mask id="wb-tour-dim-mask">
@@ -439,13 +444,24 @@ export default function WhiteboardTourOverlay({
           </div>
         </>
       ) : (
-        <div
-          className="fixed inset-0 backdrop-blur-[8px] pointer-events-auto transition-opacity duration-300"
-          style={{
-            background:
-              "radial-gradient(ellipse 72% 64% at 50% 42%, rgba(220, 53, 69, 0.28) 0%, rgba(127, 29, 45, 0.20) 40%, rgba(16, 7, 11, 0) 76%), linear-gradient(135deg, rgba(68, 12, 22, 0.84) 0%, rgba(14, 9, 15, 0.86) 52%, rgba(56, 11, 20, 0.86) 100%)",
-          }}
-        />
+        <>
+          <div
+            className="fixed inset-0 backdrop-blur-[8px] pointer-events-auto transition-opacity duration-300"
+            style={{
+              background:
+                "radial-gradient(ellipse 68% 60% at 50% 42%, rgba(220, 53, 69, 0.24) 0%, rgba(176, 42, 55, 0.16) 24%, rgba(110, 24, 38, 0.08) 50%, rgba(45, 11, 20, 0.02) 74%, rgba(15, 8, 13, 0) 100%), linear-gradient(135deg, rgba(64, 13, 23, 0.84) 0%, rgba(32, 10, 18, 0.85) 28%, rgba(14, 9, 15, 0.86) 54%, rgba(34, 10, 18, 0.85) 78%, rgba(56, 12, 21, 0.86) 100%)",
+            }}
+          />
+          {/* Subtle full-range monochrome micro-dither to eliminate 8-bit gradient banding rings */}
+          <div
+            className="fixed inset-0 pointer-events-none opacity-[0.04]"
+            style={{
+              backgroundImage: `url("${TOUR_DITHER_SVG}")`,
+              backgroundSize: "128px 128px",
+            }}
+            aria-hidden="true"
+          />
+        </>
       )}
 
       {/* STEP 0: UNBOXED OPEN-STAGE WELCOME WITH STREAMING TOOL & PANEL ICONS HIDING BEHIND THE TOUR ICON */}
@@ -485,7 +501,6 @@ export default function WhiteboardTourOverlay({
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[min(calc(100vw-32px),440px)] flex flex-col items-center text-center pointer-events-auto animate-in fade-in zoom-in-95 duration-300">
             {/* Animated Welcoming Cloud Mascot (z-20 so streaming icons tuck cleanly behind it) */}
             <div className="relative mb-2 flex items-center justify-center">
-              <div className="pointer-events-none absolute -inset-10 rounded-full bg-brand/20 blur-3xl" />
               <TourWelcomeMascot className="relative z-10 w-52 h-36 sm:w-60 sm:h-44" />
             </div>
 
