@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   Calculator,
@@ -324,7 +325,7 @@ export default function WhiteboardTourOverlay({
     transition: "all 320ms cubic-bezier(0.22, 1, 0.36, 1)",
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[320] pointer-events-auto select-none"
       role="dialog"
@@ -663,6 +664,7 @@ export default function WhiteboardTourOverlay({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
