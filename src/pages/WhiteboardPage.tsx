@@ -2214,6 +2214,7 @@ export default function WhiteboardPage() {
     pendingShapeAdjustRef.current = {};
     didAdjustShapeRef.current = false;
     setPendingShapeAdjustIds([]);
+    setSelectedShapeIds([]);
   };
 
   const cancelShapeAdjustment = () => {
@@ -4105,7 +4106,8 @@ export default function WhiteboardPage() {
     }
 
     if (pendingShapeAdjustIds.length > 0) {
-      commitShapeAdjustment();
+      showToast("Confirm (✓) or Cancel (✕) first");
+      return;
     }
     // Deselect active shapes when clicking empty canvas to draw
     setSelectedShapeIds([]);
