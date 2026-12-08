@@ -2029,6 +2029,7 @@ export default function WhiteboardPage() {
   const [viewSubmenu, setViewSubmenu] = useState<"rulers" | "guides" | null>(null);
   const [guideCoordOrientation, setGuideCoordOrientation] = useState<"horizontal" | "vertical">("horizontal");
   const [guideCoordValue, setGuideCoordValue] = useState<string>("300");
+  const [newGuideModalOpen, setNewGuideModalOpen] = useState<boolean>(false);
 
   const showRulers = showHorizontalRuler || showVerticalRuler;
 
@@ -12506,14 +12507,14 @@ export default function WhiteboardPage() {
                     </button>
 
                     {viewSubmenu === "rulers" && (
-                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 lg:left-full lg:right-auto lg:ml-1.5 lg:mr-0 sm:w-60 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-2 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-1 py-1 animate-in fade-in duration-100">
-                        <p className="hidden sm:block px-2 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 sm:w-56 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-1.5 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-0.5 py-1 animate-in fade-in duration-100">
+                        <p className="hidden sm:block px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
                           Ruler Display
                         </p>
                         <button
                           type="button"
                           onClick={toggleRulers}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Show Both Rulers</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler && showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12523,7 +12524,7 @@ export default function WhiteboardPage() {
                         <button
                           type="button"
                           onClick={toggleHorizontalRuler}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Horizontal Ruler (Top)</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12533,7 +12534,7 @@ export default function WhiteboardPage() {
                         <button
                           type="button"
                           onClick={toggleVerticalRuler}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Vertical Ruler (Left)</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12541,10 +12542,10 @@ export default function WhiteboardPage() {
                           </span>
                         </button>
                         <div className="pt-1.5 mt-1 border-t border-slate-100">
-                          <p className="px-2 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                          <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
                             Units
                           </p>
-                          <div className="grid grid-cols-3 gap-1 px-1">
+                          <div className="grid grid-cols-3 gap-1 px-1.5 pb-0.5">
                             {(Object.keys(RULER_UNIT_META) as RulerUnit[]).map((u) => (
                               <button
                                 key={u}
@@ -12593,8 +12594,8 @@ export default function WhiteboardPage() {
                     </button>
 
                     {viewSubmenu === "guides" && (
-                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 lg:left-full lg:right-auto lg:ml-1.5 lg:mr-0 sm:w-64 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-2 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-1.5 py-1 animate-in fade-in duration-100">
-                        <p className="hidden sm:block px-2 pb-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 sm:w-56 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-1.5 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-0.5 py-1 animate-in fade-in duration-100">
+                        <p className="hidden sm:block px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
                           Smart Guidelines
                         </p>
                         <button
@@ -12603,7 +12604,7 @@ export default function WhiteboardPage() {
                             setShowGuidelines(!showGuidelines);
                             showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Show Guidelines</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12618,7 +12619,7 @@ export default function WhiteboardPage() {
                             setSnapToGuides(next);
                             showToast(next ? "Snap to Guides: ON" : "Snap to Guides: OFF");
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Snap to Guides</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${snapToGuides ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
@@ -12633,7 +12634,7 @@ export default function WhiteboardPage() {
                             setLockGuidelines(next);
                             showToast(next ? "Guidelines Locked 🔒" : "Guidelines Unlocked");
                           }}
-                          className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
                         >
                           <span>Lock Guidelines</span>
                           <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${lockGuidelines ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-500"}`}>
@@ -12641,120 +12642,20 @@ export default function WhiteboardPage() {
                           </span>
                         </button>
 
-                        {/* Exact Coordinate Guide Creator */}
-                        <div className="rounded-lg border border-slate-200 bg-slate-50/90 p-2 space-y-1.5">
-                          <p className="text-[9.5px] font-bold uppercase tracking-wider text-slate-500">
-                            New Guide at Coordinate
-                          </p>
-                          <div className="grid grid-cols-2 gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setGuideCoordOrientation("horizontal")}
-                              className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
-                                guideCoordOrientation === "horizontal"
-                                  ? "bg-slate-900 text-white"
-                                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                              }`}
-                            >
-                              Horizontal (Y)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setGuideCoordOrientation("vertical")}
-                              className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
-                                guideCoordOrientation === "vertical"
-                                  ? "bg-slate-900 text-white"
-                                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                              }`}
-                            >
-                              Vertical (X)
-                            </button>
-                          </div>
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const num = Number(guideCoordValue);
-                              if (!Number.isFinite(num)) {
-                                showToast("Enter a valid coordinate number");
-                                return;
-                              }
-                              const posPx = Math.round(rulerUnitToPx(num, rulerUnit));
-                              if (!showGuidelines) setShowGuidelines(true);
-                              setGuidelines((prev) => [
-                                ...prev,
-                                {
-                                  id: `g_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                                  orientation: guideCoordOrientation,
-                                  position: posPx,
-                                  color: "#3b82f6",
-                                },
-                              ]);
-                              showToast(
-                                `Added ${guideCoordOrientation} guide at ${num}${RULER_UNIT_META[rulerUnit].short}`
-                              );
-                            }}
-                            className="flex items-center gap-1"
-                          >
-                            <div className="relative flex-1">
-                              <input
-                                type="number"
-                                step="any"
-                                value={guideCoordValue}
-                                onChange={(e) => setGuideCoordValue(e.target.value)}
-                                placeholder="0"
-                                className="w-full rounded-md border border-slate-200 bg-white pl-2 pr-7 py-1 text-[11px] font-mono text-slate-900 outline-none focus:border-brand"
-                              />
-                              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono font-bold text-slate-400 pointer-events-none">
-                                {RULER_UNIT_META[rulerUnit].short}
-                              </span>
-                            </div>
-                            <button
-                              type="submit"
-                              className="rounded-md bg-brand px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand/90 transition cursor-pointer shrink-0"
-                            >
-                              Add
-                            </button>
-                          </form>
-                        </div>
+                        <div className="my-1 h-px bg-slate-200/80" />
 
-                        {guidelines.length > 0 && (
-                          <div className="max-h-28 overflow-y-auto space-y-0.5 pr-0.5 pt-0.5">
-                            {guidelines.map((g) => (
-                              <div
-                                key={g.id}
-                                className={`flex items-center justify-between rounded-md px-2 py-1 text-[10.5px] ${
-                                  selectedGuidelineId === g.id
-                                    ? "bg-brand/10 text-brand font-semibold"
-                                    : "bg-slate-50 text-slate-700"
-                                }`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedGuidelineId(g.id)}
-                                  className="font-mono text-left flex-1 cursor-pointer"
-                                >
-                                  <strong className="text-slate-900">{g.orientation === "horizontal" ? "Y" : "X"}:</strong>{" "}
-                                  {formatRulerValue(g.position, rulerUnit)}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (lockGuidelines) {
-                                      showToast("Guidelines are locked 🔒");
-                                      return;
-                                    }
-                                    setGuidelines((prev) => prev.filter((item) => item.id !== g.id));
-                                    if (selectedGuidelineId === g.id) setSelectedGuidelineId(null);
-                                  }}
-                                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                                  title="Remove guide"
-                                >
-                                  <X className="h-3 w-3" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setViewMenuOpen(false);
+                            setViewSubmenu(null);
+                            setNewGuideModalOpen(true);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                        >
+                          <span>New Guide...</span>
+                          <span className="text-[10px] text-slate-400 font-mono">{RULER_UNIT_META[rulerUnit].short}</span>
+                        </button>
 
                         <button
                           type="button"
@@ -12768,9 +12669,10 @@ export default function WhiteboardPage() {
                             setSelectedGuidelineId(null);
                             showToast("Cleared all guidelines");
                           }}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-md border border-rose-200/80 bg-rose-50/70 px-2 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100/80 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                         >
-                          <Trash2 className="h-3 w-3" /> Clear All Guidelines ({guidelines.length})
+                          <span>Clear Guidelines</span>
+                          <span className="text-[10px] font-mono text-rose-500">{guidelines.length}</span>
                         </button>
                       </div>
                     )}
@@ -16958,6 +16860,109 @@ export default function WhiteboardPage() {
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Close & Move to Trash</span>
               </button>
+            </div>
+          )}
+
+          {/* NEW GUIDE COORDINATE DIALOG */}
+          {newGuideModalOpen && (
+            <div className="fixed inset-0 z-[300] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px] animate-in fade-in">
+              <div className="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-extrabold text-slate-900">New Guide</h3>
+                  <button
+                    type="button"
+                    onClick={() => setNewGuideModalOpen(false)}
+                    className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const num = Number(guideCoordValue);
+                    if (!Number.isFinite(num)) {
+                      showToast("Enter a valid coordinate number");
+                      return;
+                    }
+                    const posPx = Math.round(rulerUnitToPx(num, rulerUnit));
+                    if (!showGuidelines) setShowGuidelines(true);
+                    setGuidelines((prev) => [
+                      ...prev,
+                      {
+                        id: `g_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                        orientation: guideCoordOrientation,
+                        position: posPx,
+                        color: "#3b82f6",
+                      },
+                    ]);
+                    setNewGuideModalOpen(false);
+                    showToast(`Added ${guideCoordOrientation} guide at ${num}${RULER_UNIT_META[rulerUnit].short}`);
+                  }}
+                  className="space-y-3"
+                >
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setGuideCoordOrientation("horizontal")}
+                      className={`rounded-xl py-2 text-xs font-bold transition cursor-pointer ${
+                        guideCoordOrientation === "horizontal"
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      Horizontal (Y)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGuideCoordOrientation("vertical")}
+                      className={`rounded-xl py-2 text-xs font-bold transition cursor-pointer ${
+                        guideCoordOrientation === "vertical"
+                          ? "bg-slate-900 text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      Vertical (X)
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                      Position ({RULER_UNIT_META[rulerUnit].label})
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        step="any"
+                        autoFocus
+                        value={guideCoordValue}
+                        onChange={(e) => setGuideCoordValue(e.target.value)}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-3 pr-10 py-2 text-xs font-mono text-slate-900 outline-none focus:border-brand focus:bg-white"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-mono font-bold text-slate-400">
+                        {RULER_UNIT_META[rulerUnit].short}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setNewGuideModalOpen(false)}
+                      className="rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-brand px-4 py-1.5 text-xs font-bold text-white hover:bg-brand/90 cursor-pointer"
+                    >
+                      Add Guide
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           )}
 
