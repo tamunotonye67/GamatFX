@@ -3518,6 +3518,15 @@ export default function WhiteboardPage() {
   /* ------------------------- Tool Selection & Synced Categories ------------- */
 
   const selectTool = (tool: Tool) => {
+    if (editingTextShapeId) {
+      showToast("Confirm (✓) or Cancel (✕) text first");
+      inlineTextRef.current?.focus();
+      return;
+    }
+    if (pendingShapeAdjustIds.length > 0) {
+      showToast("Confirm (✓) or Cancel (✕) adjustment first");
+      return;
+    }
     setActiveTool(tool);
     setFlyoutGroup(null);
     if (tool === "select" || tool === "node") {
@@ -4084,6 +4093,12 @@ export default function WhiteboardPage() {
           }
         }
       }
+      return;
+    }
+
+    if (editingTextShapeId) {
+      showToast("Confirm (✓) or Cancel (✕) text first");
+      inlineTextRef.current?.focus();
       return;
     }
 
@@ -4942,8 +4957,10 @@ export default function WhiteboardPage() {
       setRightPanelTab("inspector");
       setCurrentShape(null);
       setRedoStack([]);
-      pendingShapeAdjustRef.current[finalShape.id] = null;
-      setPendingShapeAdjustIds([finalShape.id]);
+      if (finalShape.type !== "pencil" && finalShape.type !== "highlighter") {
+        pendingShapeAdjustRef.current[finalShape.id] = null;
+        setPendingShapeAdjustIds([finalShape.id]);
+      }
       if (finalShape.type === "sticky") {
         setActiveTool("select");
         showToast("Created Sticky Note! Select or drag to move/resize, or double-click to edit.");
@@ -17492,13 +17509,10 @@ export default function WhiteboardPage() {
                     if (e.key === "Escape") {
                       e.preventDefault();
                       cancelInlineText(editingTextShapeId);
+                    } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      commitInlineText(editingTextShapeId);
                     }
-                  }}
-                  onBlur={() => {
-                    if (Date.now() - textCreatedTimeRef.current < 400) {
-                      return;
-                    }
-                    commitInlineText(editingTextShapeId);
                   }}
                   style={{
                     fontSize: `${Math.max(10, fSize)}px`,
