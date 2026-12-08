@@ -12486,6 +12486,9 @@ export default function WhiteboardPage() {
                     onMouseEnter={() => {
                       if (window.innerWidth >= 640) setViewSubmenu("rulers");
                     }}
+                    onMouseLeave={() => {
+                      if (window.innerWidth >= 640) setViewSubmenu((prev) => (prev === "rulers" ? null : prev));
+                    }}
                   >
                     <button
                       type="button"
@@ -12507,60 +12510,62 @@ export default function WhiteboardPage() {
                     </button>
 
                     {viewSubmenu === "rulers" && (
-                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 sm:w-56 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-1.5 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-0.5 py-1 animate-in fade-in duration-100">
-                        <p className="hidden sm:block px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
-                          Ruler Display
-                        </p>
-                        <button
-                          type="button"
-                          onClick={toggleRulers}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>Show Both Rulers</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler && showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
-                            {showHorizontalRuler && showVerticalRuler ? "ON" : "OFF"}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={toggleHorizontalRuler}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>Horizontal Ruler (Top)</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
-                            {showHorizontalRuler ? "ON" : "OFF"}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={toggleVerticalRuler}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>Vertical Ruler (Left)</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
-                            {showVerticalRuler ? "ON" : "OFF"}
-                          </span>
-                        </button>
-                        <div className="pt-1.5 mt-1 border-t border-slate-100">
-                          <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
-                            Units
+                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:pr-1.5 sm:z-[110]">
+                        <div className="sm:w-56 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-1.5 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 space-y-0.5 py-1 animate-in fade-in duration-100">
+                          <p className="hidden sm:block px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                            Ruler Display
                           </p>
-                          <div className="grid grid-cols-3 gap-1 px-1.5 pb-0.5">
-                            {(Object.keys(RULER_UNIT_META) as RulerUnit[]).map((u) => (
-                              <button
-                                key={u}
-                                type="button"
-                                onClick={() => handleRulerUnitChange(u)}
-                                className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
-                                  rulerUnit === u
-                                    ? "bg-slate-900 text-white"
-                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                }`}
-                                title={RULER_UNIT_META[u].label}
-                              >
-                                {RULER_UNIT_META[u].short}
-                              </button>
-                            ))}
+                          <button
+                            type="button"
+                            onClick={toggleRulers}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>Show Both Rulers</span>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler && showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                              {showHorizontalRuler && showVerticalRuler ? "ON" : "OFF"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={toggleHorizontalRuler}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>Horizontal Ruler (Top)</span>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showHorizontalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                              {showHorizontalRuler ? "ON" : "OFF"}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={toggleVerticalRuler}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>Vertical Ruler (Left)</span>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showVerticalRuler ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                              {showVerticalRuler ? "ON" : "OFF"}
+                            </span>
+                          </button>
+                          <div className="pt-1.5 mt-1 border-t border-slate-100">
+                            <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                              Units
+                            </p>
+                            <div className="grid grid-cols-3 gap-1 px-1.5 pb-0.5">
+                              {(Object.keys(RULER_UNIT_META) as RulerUnit[]).map((u) => (
+                                <button
+                                  key={u}
+                                  type="button"
+                                  onClick={() => handleRulerUnitChange(u)}
+                                  className={`rounded-md py-1 text-[10px] font-bold transition cursor-pointer ${
+                                    rulerUnit === u
+                                      ? "bg-slate-900 text-white"
+                                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                  }`}
+                                  title={RULER_UNIT_META[u].label}
+                                >
+                                  {RULER_UNIT_META[u].short}
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -12572,6 +12577,9 @@ export default function WhiteboardPage() {
                     className="relative"
                     onMouseEnter={() => {
                       if (window.innerWidth >= 640) setViewSubmenu("guides");
+                    }}
+                    onMouseLeave={() => {
+                      if (window.innerWidth >= 640) setViewSubmenu((prev) => (prev === "guides" ? null : prev));
                     }}
                   >
                     <button
@@ -12594,86 +12602,88 @@ export default function WhiteboardPage() {
                     </button>
 
                     {viewSubmenu === "guides" && (
-                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:mr-1.5 sm:w-56 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-1.5 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 sm:z-[110] space-y-0.5 py-1 animate-in fade-in duration-100">
-                        <p className="hidden sm:block px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
-                          Smart Guidelines
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowGuidelines(!showGuidelines);
-                            showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>Show Guidelines</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
-                            {showGuidelines ? "ON" : "OFF"}
-                          </span>
-                        </button>
+                      <div className="max-sm:mt-1 max-sm:ml-3 max-sm:pl-2.5 max-sm:border-l-2 max-sm:border-slate-200 sm:absolute sm:top-0 sm:right-full sm:pr-1.5 sm:z-[110]">
+                        <div className="sm:w-56 sm:rounded-xl sm:border sm:border-slate-200/90 sm:bg-white/98 sm:backdrop-blur-md sm:p-1.5 sm:shadow-2xl sm:ring-1 sm:ring-slate-900/5 space-y-0.5 py-1 animate-in fade-in duration-100">
+                          <p className="hidden sm:block px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">
+                            Smart Guidelines
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowGuidelines(!showGuidelines);
+                              showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>Show Guidelines</span>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${showGuidelines ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                              {showGuidelines ? "ON" : "OFF"}
+                            </span>
+                          </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = !snapToGuides;
-                            setSnapToGuides(next);
-                            showToast(next ? "Snap to Guides: ON" : "Snap to Guides: OFF");
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>Snap to Guides</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${snapToGuides ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
-                            {snapToGuides ? "ON" : "OFF"}
-                          </span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = !snapToGuides;
+                              setSnapToGuides(next);
+                              showToast(next ? "Snap to Guides: ON" : "Snap to Guides: OFF");
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>Snap to Guides</span>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${snapToGuides ? "bg-brand/15 text-brand" : "bg-slate-200 text-slate-500"}`}>
+                              {snapToGuides ? "ON" : "OFF"}
+                            </span>
+                          </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = !lockGuidelines;
-                            setLockGuidelines(next);
-                            showToast(next ? "Guidelines Locked 🔒" : "Guidelines Unlocked");
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>Lock Guidelines</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${lockGuidelines ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-500"}`}>
-                            {lockGuidelines ? "LOCKED" : "OFF"}
-                          </span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = !lockGuidelines;
+                              setLockGuidelines(next);
+                              showToast(next ? "Guidelines Locked 🔒" : "Guidelines Unlocked");
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>Lock Guidelines</span>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${lockGuidelines ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-500"}`}>
+                              {lockGuidelines ? "LOCKED" : "OFF"}
+                            </span>
+                          </button>
 
-                        <div className="my-1 h-px bg-slate-200/80" />
+                          <div className="my-1 h-px bg-slate-200/80" />
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setViewMenuOpen(false);
-                            setViewSubmenu(null);
-                            setNewGuideModalOpen(true);
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
-                        >
-                          <span>New Guide...</span>
-                          <span className="text-[10px] text-slate-400 font-mono">{RULER_UNIT_META[rulerUnit].short}</span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setViewMenuOpen(false);
+                              setViewSubmenu(null);
+                              setNewGuideModalOpen(true);
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium hover:bg-slate-100 text-slate-700 cursor-pointer"
+                          >
+                            <span>New Guide...</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{RULER_UNIT_META[rulerUnit].short}</span>
+                          </button>
 
-                        <button
-                          type="button"
-                          disabled={guidelines.length === 0}
-                          onClick={() => {
-                            if (lockGuidelines) {
-                              showToast("Unlock guidelines first to clear all 🔒");
-                              return;
-                            }
-                            setGuidelines([]);
-                            setSelectedGuidelineId(null);
-                            showToast("Cleared all guidelines");
-                          }}
-                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                        >
-                          <span>Clear Guidelines</span>
-                          <span className="text-[10px] font-mono text-rose-500">{guidelines.length}</span>
-                        </button>
+                          <button
+                            type="button"
+                            disabled={guidelines.length === 0}
+                            onClick={() => {
+                              if (lockGuidelines) {
+                                showToast("Unlock guidelines first to clear all 🔒");
+                                return;
+                              }
+                              setGuidelines([]);
+                              setSelectedGuidelineId(null);
+                              showToast("Cleared all guidelines");
+                            }}
+                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                          >
+                            <span>Clear Guidelines</span>
+                            <span className="text-[10px] font-mono text-rose-500">{guidelines.length}</span>
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
