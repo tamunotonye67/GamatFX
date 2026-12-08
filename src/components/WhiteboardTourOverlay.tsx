@@ -98,22 +98,21 @@ interface WhiteboardTourOverlayProps {
   onClose: () => void;
 }
 
-const LEFT_STREAM_ICONS = [
-  { Icon: MousePointer, color: "text-amber-300", delay: "0s" },
-  { Icon: Pencil, color: "text-orange-300", delay: "0.75s" },
-  { Icon: Square, color: "text-sky-300", delay: "1.5s" },
-  { Icon: TrendingUp, color: "text-emerald-300", delay: "2.25s" },
-  { Icon: Type, color: "text-violet-300", delay: "3.0s" },
-  { Icon: Eraser, color: "text-rose-300", delay: "3.75s" },
-];
-
-const RIGHT_STREAM_ICONS = [
-  { Icon: SlidersHorizontal, color: "text-sky-300", delay: "0.35s" },
-  { Icon: Layers, color: "text-indigo-300", delay: "1.1s" },
-  { Icon: Grid, color: "text-teal-300", delay: "1.85s" },
-  { Icon: Calculator, color: "text-amber-300", delay: "2.6s" },
-  { Icon: Globe, color: "text-emerald-300", delay: "3.35s" },
-  { Icon: Download, color: "text-rose-300", delay: "4.1s" },
+const STREAM_ICONS = [
+  // Top-left & mid-left & bottom-left (Tools)
+  { Icon: MousePointer, color: "text-amber-300", sx: "-42vw", sy: "-34vh", rot: "-16deg", delay: "0s" },
+  { Icon: Pencil, color: "text-orange-300", sx: "-46vw", sy: "-4vh", rot: "-10deg", delay: "0.8s" },
+  { Icon: Square, color: "text-sky-300", sx: "-40vw", sy: "32vh", rot: "14deg", delay: "1.6s" },
+  { Icon: TrendingUp, color: "text-emerald-300", sx: "-22vw", sy: "-42vh", rot: "-12deg", delay: "2.4s" },
+  { Icon: Type, color: "text-violet-300", sx: "-24vw", sy: "38vh", rot: "10deg", delay: "3.2s" },
+  { Icon: Eraser, color: "text-rose-300", sx: "-44vw", sy: "16vh", rot: "-14deg", delay: "4.0s" },
+  // Top-right & mid-right & bottom-right (Panels & Export)
+  { Icon: SlidersHorizontal, color: "text-sky-300", sx: "42vw", sy: "-34vh", rot: "16deg", delay: "0.4s" },
+  { Icon: Layers, color: "text-indigo-300", sx: "46vw", sy: "-4vh", rot: "10deg", delay: "1.2s" },
+  { Icon: Grid, color: "text-teal-300", sx: "40vw", sy: "32vh", rot: "-14deg", delay: "2.0s" },
+  { Icon: Calculator, color: "text-amber-300", sx: "22vw", sy: "-42vh", rot: "12deg", delay: "2.8s" },
+  { Icon: Globe, color: "text-emerald-300", sx: "24vw", sy: "38vh", rot: "-10deg", delay: "3.6s" },
+  { Icon: Download, color: "text-rose-300", sx: "44vw", sy: "16vh", rot: "14deg", delay: "4.4s" },
 ];
 
 function StepIcon({ icon }: { icon: WhiteboardTourStep["icon"] }) {
@@ -333,45 +332,24 @@ export default function WhiteboardTourOverlay({
       aria-label="Whiteboard onboarding tour"
     >
       <style>{`
-        @keyframes wbTourFlyLeft {
+        @keyframes wbTourConverge {
           0% {
-            transform: translate(-42vw, 34vh) scale(0.85) rotate(-14deg);
+            transform: translate(var(--sx), var(--sy)) scale(0.8) rotate(var(--rot));
             opacity: 0;
           }
           18% {
             opacity: 0.95;
           }
           68% {
-            transform: translate(-7vw, 4vh) scale(0.95) rotate(6deg);
+            transform: translate(calc(var(--sx) * 0.22), calc(var(--sy) * 0.22 - 58px)) scale(0.95) rotate(0deg);
             opacity: 0.9;
           }
-          90% {
-            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
+          92% {
+            transform: translate(0px, -74px) scale(0.3) rotate(0deg);
             opacity: 0;
           }
           100% {
-            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
-            opacity: 0;
-          }
-        }
-        @keyframes wbTourFlyRight {
-          0% {
-            transform: translate(42vw, 34vh) scale(0.85) rotate(14deg);
-            opacity: 0;
-          }
-          18% {
-            opacity: 0.95;
-          }
-          68% {
-            transform: translate(7vw, 4vh) scale(0.95) rotate(-6deg);
-            opacity: 0.9;
-          }
-          90% {
-            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
-            opacity: 0;
-          }
-          100% {
-            transform: translate(0px, -68px) scale(0.35) rotate(0deg);
+            transform: translate(0px, -74px) scale(0.3) rotate(0deg);
             opacity: 0;
           }
         }
@@ -471,26 +449,17 @@ export default function WhiteboardTourOverlay({
             <X className="h-4 w-4" />
           </button>
 
-          {/* Streaming Icons from Bottom-Left (Tools) & Bottom-Right (Panels) tucking behind the Tour Icon */}
+          {/* Streaming Icons from all around the screen tucking behind the Tour Icon */}
           <div className="fixed inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-10">
-            {LEFT_STREAM_ICONS.map(({ Icon, color, delay }, idx) => (
+            {STREAM_ICONS.map(({ Icon, color, sx, sy, rot, delay }, idx) => (
               <div
-                key={`left-${idx}`}
-                className={`absolute h-10 w-10 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md shadow-lg flex items-center justify-center ${color}`}
+                key={`stream-${idx}`}
+                className={`absolute h-10 w-10 rounded-2xl bg-white/12 border border-white/25 backdrop-blur-md shadow-lg flex items-center justify-center ${color}`}
                 style={{
-                  animation: `wbTourFlyLeft 4.5s cubic-bezier(0.22, 1, 0.36, 1) ${delay} infinite`,
-                  opacity: 0,
-                }}
-              >
-                <Icon className="h-4.5 w-4.5" />
-              </div>
-            ))}
-            {RIGHT_STREAM_ICONS.map(({ Icon, color, delay }, idx) => (
-              <div
-                key={`right-${idx}`}
-                className={`absolute h-10 w-10 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md shadow-lg flex items-center justify-center ${color}`}
-                style={{
-                  animation: `wbTourFlyRight 4.5s cubic-bezier(0.22, 1, 0.36, 1) ${delay} infinite`,
+                  ["--sx" as any]: sx,
+                  ["--sy" as any]: sy,
+                  ["--rot" as any]: rot,
+                  animation: `wbTourConverge 4.8s cubic-bezier(0.22, 1, 0.36, 1) ${delay} infinite`,
                   opacity: 0,
                 }}
               >
@@ -501,20 +470,20 @@ export default function WhiteboardTourOverlay({
 
           {/* Center Floating Tour Hub & Typography (No Card Box) */}
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[min(calc(100vw-32px),440px)] flex flex-col items-center text-center pointer-events-auto animate-in fade-in zoom-in-95 duration-300">
-            {/* Revolving Tour Icon (z-20 so streaming icons tuck cleanly behind it) */}
+            {/* Bright Revolving Tour Icon (z-20 so streaming icons tuck cleanly behind it) */}
             <div className="relative mb-6 h-24 w-24 flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full bg-brand/25 blur-xl" />
+              <div className="absolute -inset-2 rounded-full bg-white/20 blur-xl" />
               <div
-                className="absolute inset-0 rounded-full p-[2.5px]"
+                className="absolute inset-0 rounded-full p-[3px]"
                 style={{
                   background:
-                    "conic-gradient(from 0deg, #f97316, #fbbf24, rgba(255,255,255,0.2) 55%, transparent 80%, #f97316)",
+                    "conic-gradient(from 0deg, #f97316, #fbbf24, rgba(255,255,255,0.85) 55%, rgba(255,255,255,0.25) 80%, #f97316)",
                   animation: "spin 5s linear infinite",
                 }}
               >
-                <div className="h-full w-full rounded-full bg-slate-950" />
+                <div className="h-full w-full rounded-full bg-white" />
               </div>
-              <div className="relative z-10 h-[72px] w-[72px] rounded-full bg-slate-900 border border-white/15 flex items-center justify-center text-brand shadow-2xl">
+              <div className="relative z-10 h-[72px] w-[72px] rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-brand shadow-xl">
                 <Compass className="h-8 w-8" />
               </div>
             </div>
