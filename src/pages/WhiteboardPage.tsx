@@ -12,6 +12,7 @@ const RulerIcon = ({ className = "h-3.5 w-3.5" }: { className?: string }) => (
 import { useState, useRef, useEffect, useMemo } from "react";
 import Logo from "../components/Logo";
 import WhiteboardTourOverlay from "../components/WhiteboardTourOverlay";
+import WhiteboardRulers from "../components/WhiteboardRulers";
 import { navigate } from "../lib/router";
 import { formatAccountName } from "../lib/formatName";
 import {
@@ -1992,6 +1993,26 @@ export default function WhiteboardPage() {
     { id: "g2", orientation: "vertical", position: 500, color: "#3b82f6" },
   ]);
   const [showGuidelines, setShowGuidelines] = useState<boolean>(() => savedWbSettings.showGuidelines ?? true);
+  const [showRulers, setShowRulers] = useState<boolean>(() => {
+    try {
+      const val = localStorage.getItem("gamat_whiteboard_rulers");
+      return val === null ? true : val === "1";
+    } catch {
+      return true;
+    }
+  });
+  const toggleRulers = () => {
+    setShowRulers((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("gamat_whiteboard_rulers", next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      showToast(next ? "Rulers: ON (Drag from rulers to add guides)" : "Rulers: OFF");
+      return next;
+    });
+  };
   const [showMouseTracer, setShowMouseTracer] = useState<boolean>(() => {
     try {
       return localStorage.getItem("gamat_whiteboard_mouse_tracer") === "1";
@@ -3118,6 +3139,22 @@ export default function WhiteboardPage() {
 
       if (e.key === "-") {
         setZoom((z) => Math.max(0.3, z - 0.15));
+        return;
+      }
+
+      if (isCtrl && !e.shiftKey && !e.altKey && key === "r") {
+        e.preventDefault();
+        toggleRulers();
+        return;
+      }
+
+      if (isCtrl && !e.altKey && e.key === ";") {
+        e.preventDefault();
+        setShowGuidelines((prev) => {
+          const next = !prev;
+          showToast(next ? "Shown guidelines" : "Hidden guidelines");
+          return next;
+        });
         return;
       }
 
@@ -12289,6 +12326,19 @@ export default function WhiteboardPage() {
 
                   <button
                     type="button"
+                    onClick={toggleRulers}
+                    className="flex w-full items-center justify-between rounded-none px-3 py-1.5 text-left text-xs font-medium hover:bg-slate-200 hover:text-slate-950 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <RulerIcon className="h-3.5 w-3.5 text-slate-600 stroke-[1.5]" /> Rulers <span className="text-[10px] text-slate-400 font-mono">Ctrl+R</span>
+                    </span>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-none ${showRulers ? "bg-slate-300 text-slate-900" : "bg-slate-200 text-slate-500"}`}>
+                      {showRulers ? "ON" : "OFF"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => {
                       setShowGuidelines(!showGuidelines);
                       showToast(showGuidelines ? "Hidden guidelines" : "Shown guidelines");
@@ -12302,6 +12352,21 @@ export default function WhiteboardPage() {
                       {showGuidelines ? "ON" : "OFF"}
                     </span>
                   </button>
+
+                  {guidelines.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGuidelines([]);
+                        showToast("Cleared all guidelines");
+                      }}
+                      className="flex w-full items-center justify-between rounded-none px-3 py-1.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" /> Clear Guidelines ({guidelines.length})
+                      </span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -13694,9 +13759,33 @@ export default function WhiteboardPage() {
 
         {/* Central Whiteboard Drawing Canvas */}
         <main className="flex-1 relative overflow-hidden">
+          <WhiteboardRulers
+            visible={showRulers}
+            pan={pan}
+            zoom={zoom}
+            cursorWorld={cursorCoords}
+            onResetOrigin={() => {
+              setPan({ x: 0, y: 0 });
+              showToast("Reset canvas origin (0, 0)");
+            }}
+            onAddGuideline={(orientation, position) => {
+              if (!showGuidelines) setShowGuidelines(true);
+              setGuidelines((prev) => [
+                ...prev,
+                {
+                  id: `g_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                  orientation,
+                  position,
+                  color: "#3b82f6",
+                },
+              ]);
+              showToast(`Added ${orientation} guideline at ${position}px`);
+            }}
+          />
+
           {/* Vertical Floating Tool Options Strip (Size & Color) at far bottom-left next to tools */}
           {["eraser", "pencil", "highlighter", "line", "arrow", "bezier", "rectangle", "circle", "diamond", "text", "sticky", "annotation"].includes(activeTool) && (
-            <div className="absolute bottom-16 left-2.5 sm:bottom-4 sm:left-3.5 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none animate-in fade-in duration-150">
+            <div className={`absolute bottom-16 ${showRulers ? "left-7 sm:left-8" : "left-2.5 sm:left-3.5"} sm:bottom-4 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl ring-1 ring-slate-900/5 select-none animate-in fade-in duration-150`}>
               {activeTool === "eraser" ? (
                 <>
                   {[
