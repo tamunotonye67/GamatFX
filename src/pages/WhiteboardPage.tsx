@@ -13364,8 +13364,8 @@ export default function WhiteboardPage() {
           <div className="h-10 border-b border-line bg-slate-100 flex items-center justify-between shrink-0 z-20 relative pr-2 sm:pr-4">
             {/* Left Side: Home Icon Hub Link & Active Tabs List */}
             <div className="flex items-center h-full shrink-0 min-w-0 flex-1 overflow-hidden">
-              {/* Home Icon Cell: Width matched to Left Toolbar (w-9 on mobile, w-10 on sm+) */}
-              <div className="w-9 sm:w-10 h-full flex items-center justify-center shrink-0">
+              {/* Home Icon Cell: Width matched to Left Toolbar (47px + 1px divider = 48px = sm:w-12) */}
+              <div className="w-9 sm:w-[47px] h-full flex items-center justify-center shrink-0">
                 <button
                   type="button"
                   onClick={handleReturnToHub}
