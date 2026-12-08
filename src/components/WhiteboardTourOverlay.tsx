@@ -353,6 +353,24 @@ export default function WhiteboardTourOverlay({
             opacity: 0;
           }
         }
+        @keyframes wbTourCompass {
+          0%, 100% {
+            transform: rotate(-14deg) scale(1);
+          }
+          50% {
+            transform: rotate(16deg) scale(1.08);
+          }
+        }
+        @keyframes wbTourPulseRing {
+          0% {
+            transform: scale(0.95);
+            opacity: 0.45;
+          }
+          70%, 100% {
+            transform: scale(1.42);
+            opacity: 0;
+          }
+        }
       `}</style>
 
       {/* 4-Panel Blurred Backdrop + Native SVG Rounded-Corner Dim Cutout */}
@@ -472,7 +490,11 @@ export default function WhiteboardTourOverlay({
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-[min(calc(100vw-32px),440px)] flex flex-col items-center text-center pointer-events-auto animate-in fade-in zoom-in-95 duration-300">
             {/* Bright Revolving Tour Icon (z-20 so streaming icons tuck cleanly behind it) */}
             <div className="relative mb-6 h-24 w-24 flex items-center justify-center">
-              <div className="absolute -inset-2 rounded-full bg-white/20 blur-xl" />
+              <div
+                className="absolute inset-0 rounded-full border-2 border-brand/40 pointer-events-none"
+                style={{ animation: "wbTourPulseRing 3s cubic-bezier(0.22, 1, 0.36, 1) infinite" }}
+              />
+              <div className="absolute -inset-2 rounded-full bg-white/25 blur-xl" />
               <div
                 className="absolute inset-0 rounded-full p-[3px]"
                 style={{
@@ -484,7 +506,10 @@ export default function WhiteboardTourOverlay({
                 <div className="h-full w-full rounded-full bg-white" />
               </div>
               <div className="relative z-10 h-[72px] w-[72px] rounded-full bg-slate-50 border border-slate-200/80 flex items-center justify-center text-brand shadow-xl">
-                <Compass className="h-8 w-8" />
+                <Compass
+                  className="h-8 w-8"
+                  style={{ animation: "wbTourCompass 3.2s ease-in-out infinite" }}
+                />
               </div>
             </div>
 
