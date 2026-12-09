@@ -92,7 +92,19 @@ function parse(): string {
     return "/dashboard";
   }
 
-  // 3c. Handle OAuth error callback (?error=... or #error=...)
+  // 3c. Handle direct Google ID token callback (#/dashboard?google_id_token=... or #/?google_id_token=...)
+  if (hash.includes("google_id_token=") || search.includes("google_id_token=")) {
+    const rawHash = hash.replace(/^#/, "");
+    const cleanTarget = cleanRoutePath(rawHash.startsWith("/") ? rawHash : `/${rawHash}`);
+    const dest = cleanTarget === "/" || cleanTarget === "/login" || cleanTarget === "/signup" ? "/dashboard" : cleanTarget;
+    persistRoute(dest);
+    return dest;
+  }
+
+  // 3d. Handle OAuth error callback (?error=..., #error=..., or oauth_error=...)
+  if (hash.includes("oauth_error=") || search.includes("oauth_error=")) {
+    return "/login";
+  }
   if (search.includes("error=") || hash.startsWith("#error=")) {
     persistRoute("/dashboard");
     return "/dashboard";

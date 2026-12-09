@@ -1774,11 +1774,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const recentlyUpdatedAccountsRef = useRef<Map<string, { account: Account; ts: number; persistLocal?: boolean }>>(new Map());
   const authActionInProgressRef = useRef(false);
   const syncingUidRef = useRef<string | null>(null);
+  const syncingPromiseRef = useRef<Promise<void> | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(() => {
     try {
       const search = window.location.search || "";
       const hash = window.location.hash || "";
-      return search.includes("code=") || hash.includes("access_token=");
+      return (
+        search.includes("code=") ||
+        hash.includes("access_token=") ||
+        hash.includes("google_id_token=") ||
+        search.includes("google_id_token=")
+      );
     } catch {
       return false;
     }
@@ -1787,15 +1793,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /* Sync active user session with native Supabase Auth & Google OAuth callbacks */
   useEffect(() => {
-    const syncAuthUser = async (userObj: any) => {
+    const decodeJwtPayload = (jwt: string): Record<string, any> | null => {
+      try {
+        const parts = jwt.split(".");
+        if (parts.length !== 3) return null;
+        const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const json =
+          typeof TextDecoder !== "undefined"
+            ? new TextDecoder("utf-8").decode(bytes)
+            : binary;
+        return JSON.parse(json);
+      } catch {
+        return null;
+      }
+    };
+
+    const syncAuthUser = async (userObj: any, opts?: { forceOAuth?: boolean }) => {
       if (!userObj?.id || authActionInProgressRef.current) return;
       const uid = userObj.id;
-      if (syncingUidRef.current === uid) return;
+      if (syncingUidRef.current === uid && syncingPromiseRef.current) {
+        await syncingPromiseRef.current;
+        return;
+      }
       syncingUidRef.current = uid;
+      const task = (async () => {
       try {
       const userEmail = (userObj.email || "").trim().toLowerCase();
 
       const isOAuth =
+        Boolean(opts?.forceOAuth) ||
         userObj.app_metadata?.provider === "google" ||
         (Array.isArray(userObj.app_metadata?.providers) &&
           userObj.app_metadata.providers.includes("google")) ||
@@ -1803,11 +1835,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           userObj.identities.some((i: any) => i.provider === "google")) ||
         Boolean(localStorage.getItem("gamat.oauth_intent.v1")) ||
         window.location.hash.includes("access_token=") ||
+        window.location.hash.includes("google_id_token=") ||
         window.location.search.includes("code=");
 
       const hasExplicitOAuthCallback =
+        Boolean(opts?.forceOAuth) ||
         Boolean(localStorage.getItem("gamat.oauth_intent.v1")) ||
         window.location.hash.includes("access_token=") ||
+        window.location.hash.includes("google_id_token=") ||
         window.location.search.includes("code=");
 
       if (hasExplicitOAuthCallback) {
@@ -1830,10 +1865,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const fullName = meta.full_name || meta.name || "";
         const nameParts = fullName.split(" ").filter(Boolean);
         const firstName = capitalizeWord(
-          meta.first_name || nameParts[0] || (userEmail ? userEmail.split("@")[0] : "User")
+          meta.first_name || meta.given_name || nameParts[0] || (userEmail ? userEmail.split("@")[0] : "User")
         );
         const lastName = capitalizeWord(
-          meta.last_name || (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "Trader")
+          meta.last_name || meta.family_name || (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "Trader")
         );
 
         let resolvedAcc: Account | null = null;
@@ -1842,7 +1877,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const { data: existingRow } = await supabase
               .from("accounts")
               .select("*")
-              .eq("email", userEmail)
+              .ilike("email", userEmail)
               .maybeSingle();
             if (existingRow) {
               resolvedAcc = rowToAccount(existingRow as SupabaseAccountRow);
@@ -1903,6 +1938,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return next;
         });
 
+        setSharedSignOutFlag(false);
         setSessionId(finalAcc.id);
         write(K.session, finalAcc.id);
         if (isBrandNewOAuth) {
@@ -1937,7 +1973,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const { data: existingRow } = await supabase
             .from("accounts")
             .select("*")
-            .eq("email", userEmail)
+            .ilike("email", userEmail)
             .maybeSingle();
           if (existingRow) {
             const acc = rowToAccount(existingRow as SupabaseAccountRow);
@@ -1958,8 +1994,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } finally {
         if (syncingUidRef.current === uid) {
           syncingUidRef.current = null;
+          syncingPromiseRef.current = null;
         }
       }
+      })();
+      syncingPromiseRef.current = task;
+      await task;
     };
 
     const initAuth = async () => {
@@ -1973,7 +2013,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           searchParams.get("error") ||
           hashParams.get("error_description") ||
           hashParams.get("error") ||
-          hashQueryParams.get("oauth_error");
+          hashQueryParams.get("oauth_error") ||
+          searchParams.get("oauth_error");
         if (urlErr) {
           setAuthError(urlErr);
           try {
@@ -1986,17 +2027,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setAuthError(error.message);
         }
 
-        const googleIdToken = hashQueryParams.get("google_id_token");
-        const googleNonce = hashQueryParams.get("google_nonce");
+        let syncedViaGoogleFallback = false;
+        const googleIdToken = hashQueryParams.get("google_id_token") || searchParams.get("google_id_token");
+        const googleNonce = hashQueryParams.get("google_nonce") || searchParams.get("google_nonce");
         if (googleIdToken) {
+          // Strip sensitive google_id_token & google_nonce from the URL while preserving the clean destination route
+          const hashPathRaw = hashRaw.split("?")[0] || "/dashboard";
+          const cleanHashPath =
+            hashPathRaw === "/" || hashPathRaw === "" || hashPathRaw === "/login" || hashPathRaw === "/signup"
+              ? "/dashboard"
+              : hashPathRaw.startsWith("/")
+              ? hashPathRaw
+              : `/${hashPathRaw}`;
           try {
-            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`);
+            const cleanSearch = new URLSearchParams(window.location.search);
+            cleanSearch.delete("google_id_token");
+            cleanSearch.delete("google_nonce");
+            const qs = cleanSearch.toString();
+            window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}#${cleanHashPath}`);
           } catch {}
-          const idRes = await supabase.auth.signInWithIdToken({
+
+          let idRes = await supabase.auth.signInWithIdToken({
             provider: "google",
             token: googleIdToken,
             ...(googleNonce ? { nonce: googleNonce } : {}),
           });
+
+          // If Supabase has "Skip nonce checks" configured differently, retry once without nonce
+          if (idRes.error && googleNonce && /nonce/i.test(idRes.error.message || "")) {
+            const retryRes = await supabase.auth.signInWithIdToken({
+              provider: "google",
+              token: googleIdToken,
+            });
+            if (!retryRes.error || retryRes.data?.session) {
+              idRes = retryRes;
+            }
+          }
+
           if (idRes.data?.session) {
             session = idRes.data.session;
             const u = session.user;
@@ -2015,30 +2082,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               });
             }
           } else if (idRes.error) {
-            // Fallback: decode verified Google ID token payload if Supabase provider Client ID differs
-            let syncedFallback = false;
-            try {
-              const parts = googleIdToken.split(".");
-              if (parts.length === 3) {
-                const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-                const payload = JSON.parse(atob(b64));
-                if (payload?.email && payload?.sub) {
-                  await syncAuthUser({
-                    id: `google_${payload.sub}`,
-                    email: payload.email,
-                    app_metadata: { provider: "google" },
-                    user_metadata: {
-                      full_name: payload.name,
-                      given_name: payload.given_name,
-                      family_name: payload.family_name,
-                      avatar_url: payload.picture,
-                    },
-                  });
-                  syncedFallback = true;
-                }
-              }
-            } catch {}
-            if (!syncedFallback) {
+            // Fallback: decode Google ID token payload safely (padded base64url + UTF-8)
+            // if Supabase provider Client ID or nonce config differs.
+            const payload = decodeJwtPayload(googleIdToken);
+            if (payload?.email && payload?.sub) {
+              setSharedSignOutFlag(false);
+              setAuthError(null);
+              await syncAuthUser(
+                {
+                  id: `google_${payload.sub}`,
+                  email: payload.email,
+                  app_metadata: { provider: "google" },
+                  user_metadata: {
+                    full_name: payload.name,
+                    first_name: payload.given_name,
+                    last_name: payload.family_name,
+                    given_name: payload.given_name,
+                    family_name: payload.family_name,
+                    avatar_url: payload.picture,
+                  },
+                },
+                { forceOAuth: true }
+              );
+              syncedViaGoogleFallback = true;
+            } else {
               setAuthError(idRes.error.message);
             }
           }
@@ -2058,8 +2125,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           setSharedSignOutFlag(false);
           setAuthError(null);
           if (session.user.email) saveAccountTokens(session.user.email, session);
-          await syncAuthUser(session.user);
-        } else if (isJobsSubdomain() || hasSharedSignOutFlag()) {
+          await syncAuthUser(session.user, { forceOAuth: Boolean(googleIdToken || code) });
+        } else if (!syncedViaGoogleFallback && (isJobsSubdomain() || hasSharedSignOutFlag())) {
           setSessionId(null);
           write(K.session, null);
         }

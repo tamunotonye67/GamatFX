@@ -149,9 +149,9 @@ function GoogleAuthButton({ label }: { label: string }) {
     try {
       localStorage.setItem("gamat.oauth_intent.v1", String(Date.now()));
     } catch {}
-    const res = await signInWithGoogleSupabase();
-    setLoading(false);
+    const res = await signInWithGoogleSupabase(nextTarget());
     if (!res.ok) {
+      setLoading(false);
       setGoogleErr(res.error || "Google authentication failed.");
     }
   };
@@ -159,7 +159,9 @@ function GoogleAuthButton({ label }: { label: string }) {
   return (
     <div className="w-full">
       {googleErr && (
-        <div className="mb-3 text-xs text-brand text-center">{googleErr}</div>
+        <div className="mb-3">
+          <ErrorBox msg={googleErr} />
+        </div>
       )}
       <button
         type="button"
@@ -593,7 +595,7 @@ export function LoginPage() {
 }
 
 export function SignUpPage() {
-  const { signup, isAuthed } = useStore();
+  const { signup, isAuthed, authError } = useStore();
   const activeRef = getActiveReferralCode();
   const [form, setForm] = useState({
     firstName: "",
@@ -737,7 +739,7 @@ export function SignUpPage() {
           <GoogleAuthButton label="Sign up with Google" />
 
           <form onSubmit={submit} className="space-y-5">
-            {error && <ErrorBox msg={error} />}
+            {(error || authError) && <ErrorBox msg={(error || authError)!} />}
             <div className="grid gap-5 sm:grid-cols-2">
               <Input
                 label="First name"

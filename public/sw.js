@@ -1,4 +1,4 @@
-const CACHE_NAME = "gamatfx-shell-v2";
+const CACHE_NAME = "gamatfx-shell-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -16,14 +16,15 @@ self.addEventListener("activate", (event) => {
 });
 
 // Only provide an offline fallback for top-level page navigations.
-// Static assets (/assets/*, /images/*, etc.) go straight to the browser's
-// native HTTP cache with zero Service Worker overhead.
+// Never intercept /api/* (especially OAuth redirects like /api/auth/google-callback)
+// and let static assets go straight to native HTTP cache.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || request.mode !== "navigate") return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
 
   event.respondWith(
     fetch(request).catch(() =>

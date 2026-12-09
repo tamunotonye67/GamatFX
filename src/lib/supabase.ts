@@ -105,13 +105,14 @@ const crossSubdomainAuthStorage = {
     if (domain) {
       const fromCookie = readChunkedCookie(key);
       if (fromCookie !== null) return fromCookie;
-      // Seamless one-time migration from existing localStorage session;
-      // remove the legacy copy so signing out on any subdomain cannot be undone.
+      // Seamless migration or fallback when cookies are blocked/restricted by the browser
       try {
         const legacy = window.localStorage.getItem(key);
         if (legacy) {
           writeChunkedCookie(key, legacy, domain);
-          window.localStorage.removeItem(key);
+          if (readChunkedCookie(key) === legacy) {
+            window.localStorage.removeItem(key);
+          }
           return legacy;
         }
       } catch {}
@@ -127,10 +128,15 @@ const crossSubdomainAuthStorage = {
     const domain = getSharedCookieDomain();
     if (domain) {
       writeChunkedCookie(key, value, domain);
-      try {
-        window.localStorage.removeItem(key);
-      } catch {}
-      return;
+      // Verify the browser actually accepted the chunked cookie; if cookies are blocked,
+      // disabled, or exceed browser limits, fall back to localStorage instead of dropping auth state.
+      if (readChunkedCookie(key) === value) {
+        try {
+          window.localStorage.removeItem(key);
+        } catch {}
+        return;
+      }
+      clearChunkedCookie(key, domain);
     }
     try {
       window.localStorage.setItem(key, value);

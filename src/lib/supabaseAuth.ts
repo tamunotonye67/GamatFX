@@ -350,7 +350,7 @@ export async function saveSupabaseAccount(acc: Account): Promise<{ ok: boolean; 
     const { data: existingByEmail } = await supabase
       .from("accounts")
       .select("id")
-      .eq("email", cleanEmail)
+      .ilike("email", cleanEmail)
       .maybeSingle();
 
     if (existingByEmail && existingByEmail.id && existingByEmail.id !== acc.id) {
@@ -467,11 +467,43 @@ export async function deleteSupabaseAccount(id: string, email?: string): Promise
   }
 }
 
+/** Detects embedded in-app browsers (Instagram, Facebook, TikTok, etc.) where Google blocks OAuth with 403 disallowed_useragent. */
+export function isEmbeddedInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  if (/FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|BytedanceWebview|TikTok|Musical_ly|Snapchat|LinkedInApp|Pinterest|Twitter/i.test(ua)) {
+    return true;
+  }
+  // Android WebView indicator ("wv" token inside Android Chrome UA)
+  if (/Android/i.test(ua) && /\bwv\b/i.test(ua)) {
+    return true;
+  }
+  return false;
+}
+
 /** Signs in or signs up a user using direct Google OAuth on our domain (with Supabase OAuth fallback). */
-export async function signInWithGoogleSupabase(): Promise<{ ok: boolean; error?: string }> {
+export async function signInWithGoogleSupabase(nextRoute?: string): Promise<{ ok: boolean; error?: string }> {
   try {
+    if (isEmbeddedInAppBrowser()) {
+      return {
+        ok: false,
+        error:
+          "Google blocks sign-in inside in-app browsers (like Instagram, Facebook, or TikTok). Please tap the menu (•••) and choose \"Open in Chrome\" or \"Open in Safari\", or sign in with email & password below.",
+      };
+    }
+
+    const safeNext =
+      nextRoute && nextRoute.startsWith("/") && !nextRoute.startsWith("//")
+        ? nextRoute
+        : "/dashboard";
+
     try {
-      const startRes = await fetch("/api/auth/google-start?mode=url");
+      const startParams = new URLSearchParams({ mode: "url", next: safeNext });
+      const startRes = await fetch(`/api/auth/google-start?${startParams.toString()}`, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
       if (startRes.ok) {
         const startData = await startRes.json().catch(() => ({}));
         if (startData?.ok && startData?.url) {
@@ -483,10 +515,19 @@ export async function signInWithGoogleSupabase(): Promise<{ ok: boolean; error?:
       // Fall back to Supabase OAuth if direct endpoint is unavailable
     }
 
+    const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+    const redirectOrigin =
+      host === "gamatfxacademy.com" || host.endsWith(".gamatfxacademy.com")
+        ? "https://gamatfxacademy.com"
+        : window.location.origin;
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: redirectOrigin,
+        queryParams: {
+          prompt: "select_account",
+        },
       },
     });
     if (error) return { ok: false, error: error.message };
