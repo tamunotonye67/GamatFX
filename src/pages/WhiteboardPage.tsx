@@ -2827,27 +2827,10 @@ export default function WhiteboardPage() {
   /* -------------------------- Strict Viewport & Top-Boundary Guard ---------- */
 
   const clampPan = (targetPan: { x: number; y: number }, targetZoom: number = zoom, shapesList: Shape[] = shapes) => {
-    let newPanY = targetPan.y;
-    if (shapesList.length > 0) {
-      let minY = Infinity;
-      shapesList.forEach((s) => {
-        if (!s.isHidden) {
-          const b = getShapeBounds(s);
-          if (b.minY < minY) minY = b.minY;
-        }
-      });
-      if (isFinite(minY)) {
-        const topScreenPos = minY * targetZoom + newPanY;
-        // Strict Rule: Top-most object boundary must always remain >= 24px below the tab bar
-        if (topScreenPos < 24) {
-          newPanY = 24 - minY * targetZoom;
-        }
-      }
-    }
-    return {
-      x: targetPan.x,
-      y: newPanY,
-    };
+    // Infinite canvas: no pan boundary. Kept as a function so call sites stay unchanged.
+    void targetZoom;
+    void shapesList;
+    return { x: targetPan.x, y: targetPan.y };
   };
 
   /* -------------------------- Non-Passive Canvas Wheel Event --------------- */
