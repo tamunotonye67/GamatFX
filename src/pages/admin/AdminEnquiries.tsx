@@ -30,7 +30,9 @@ export function AdminEnquiries() {
   const serviceEnquiries = useMemo(
     () =>
       admin.enquiries.filter(
-        (e) => e.serviceSlug !== "sys_discovery_survey" && e.serviceSlug !== "sys_mentorship_booking"
+        (e) =>
+          !e.serviceSlug?.startsWith("sys_") &&
+          !e.serviceSlug?.startsWith("__gamat_")
       ),
     [admin.enquiries]
   );
