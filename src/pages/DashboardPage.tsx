@@ -97,10 +97,20 @@ export default function DashboardPage() {
   const combatRank = rankForXp(combat.xp);
   const combatNext = nextRank(combat.xp);
   const combatPct = progressToNext(combat.xp);
+  const VALID_TABS: Tab[] = [
+    "overview", "courses", "journal", "booking", "certificates",
+    "affiliate", "wallet", "events", "billing", "posts", "team-bio", "profile", "guide",
+  ];
+
   const [tab, setTabState] = useState<Tab>(() => {
     try {
+      const qStr = window.location.hash.split("?")[1] || "";
+      const param = new URLSearchParams(qStr).get("tab") as Tab | null;
+      if (param && VALID_TABS.includes(param)) {
+        return param;
+      }
       const saved = sessionStorage.getItem("gamat_fx_dashboard_tab") || localStorage.getItem("gamat_fx_dashboard_tab");
-      if (saved && ["overview", "courses", "certificates", "affiliate", "wallet", "billing", "events", "posts", "team-bio", "profile"].includes(saved)) {
+      if (saved && VALID_TABS.includes(saved as Tab)) {
         return saved as Tab;
       }
     } catch {}
@@ -112,19 +122,25 @@ export default function DashboardPage() {
     try {
       sessionStorage.setItem("gamat_fx_dashboard_tab", nextTab);
       localStorage.setItem("gamat_fx_dashboard_tab", nextTab);
+      const nextHash = `#/dashboard?tab=${encodeURIComponent(nextTab)}`;
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, "", nextHash);
+      }
+      sessionStorage.setItem("gamat_fx_active_route", `/dashboard?tab=${encodeURIComponent(nextTab)}`);
+      localStorage.setItem("gamat_fx_last_route", `/dashboard?tab=${encodeURIComponent(nextTab)}`);
     } catch {}
   };
 
   useEffect(() => {
-    const validTabs: Tab[] = [
-      "overview", "courses", "journal", "booking", "certificates",
-      "affiliate", "wallet", "events", "billing", "posts", "team-bio", "profile",
-    ];
     const syncTabFromUrl = () => {
       const qStr = window.location.hash.split("?")[1] || "";
       const param = new URLSearchParams(qStr).get("tab") as Tab | null;
-      if (param && validTabs.includes(param)) {
-        setTab(param);
+      if (param && VALID_TABS.includes(param)) {
+        setTabState(param);
+        try {
+          sessionStorage.setItem("gamat_fx_dashboard_tab", param);
+          localStorage.setItem("gamat_fx_dashboard_tab", param);
+        } catch {}
       }
     };
     syncTabFromUrl();
