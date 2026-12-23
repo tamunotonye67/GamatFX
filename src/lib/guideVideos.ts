@@ -150,6 +150,9 @@ export function getGuideVideosLocal(): GuideVideo[] {
 export function setGuideVideosLocal(items: GuideVideo[]) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("gamat:guide-videos-updated"));
+    }
   } catch {}
 }
 
@@ -157,23 +160,53 @@ export async function fetchGuideVideos(): Promise<GuideVideo[]> {
   const deleted = getDeletedIds();
   const local = getGuideVideosLocal();
   try {
+    let rows: Array<{ id?: string; notes?: string; created_at?: string; status?: string }> | null = null;
     const { data, error } = await supabase
       .from("service_enquiries")
-      .select("id, notes, created_at")
+      .select("id, notes, created_at, status")
       .eq("service_slug", SUPABASE_SLUG)
       .order("created_at", { ascending: false });
 
-    if (error || !data) return local;
+    if (!error && Array.isArray(data)) {
+      rows = data;
+    } else {
+      const res = await fetch(
+        `${supabaseUrl}/rest/v1/service_enquiries?service_slug=eq.${SUPABASE_SLUG}&order=created_at.desc&select=id,notes,created_at,status`,
+        {
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+          },
+        }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json)) rows = json;
+      }
+    }
+
+    if (!rows) return local;
 
     const map = new Map<string, GuideVideo>();
     for (const seed of SEED_GUIDE_VIDEOS) {
       if (!deleted.has(seed.id)) map.set(seed.id, seed);
     }
 
-    for (const row of data) {
+    // Rows are ordered newest-first (created_at DESC). Track seen IDs so older
+    // duplicate rows (if DELETE was blocked by RLS) never overwrite newer ones.
+    const seenRemoteIds = new Set<string>();
+    for (const row of rows) {
       try {
         const parsed = JSON.parse(row.notes || "{}") as Partial<GuideVideo>;
-        if (!parsed.id || deleted.has(parsed.id)) continue;
+        if (!parsed.id) continue;
+        if (seenRemoteIds.has(parsed.id)) continue;
+        seenRemoteIds.add(parsed.id);
+
+        if (row.status === "deleted" || deleted.has(parsed.id)) {
+          map.delete(parsed.id);
+          continue;
+        }
+
         if (parsed.title) {
           map.set(parsed.id, {
             id: parsed.id,
@@ -220,12 +253,25 @@ export async function saveGuideVideo(video: GuideVideo): Promise<{ ok: boolean; 
       status: "published",
     };
 
-    // Delete previous row for this video id if present so we don't accumulate duplicates
-    await supabase
+    // Best-effort cleanup of previous rows for this video id
+    const { error: delErr } = await supabase
       .from("service_enquiries")
       .delete()
       .eq("service_slug", SUPABASE_SLUG)
       .eq("name", updated.id);
+
+    if (delErr) {
+      await fetch(
+        `${supabaseUrl}/rest/v1/service_enquiries?service_slug=eq.${SUPABASE_SLUG}&name=eq.${encodeURIComponent(updated.id)}`,
+        {
+          method: "DELETE",
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+          },
+        }
+      ).catch(() => {});
+    }
 
     const { error } = await supabase.from("service_enquiries").insert(payload);
     if (!error) return { ok: true };
@@ -253,11 +299,38 @@ export async function deleteGuideVideo(id: string): Promise<{ ok: boolean }> {
   const next = getGuideVideosLocal().filter((v) => v.id !== id);
   setGuideVideosLocal(next);
   try {
-    await supabase
+    const { error: delErr } = await supabase
       .from("service_enquiries")
       .delete()
       .eq("service_slug", SUPABASE_SLUG)
       .eq("name", id);
+
+    if (delErr) {
+      // Write a tombstone row if DELETE is blocked by RLS so other devices also hide it
+      const tombstone = {
+        service_slug: SUPABASE_SLUG,
+        service_title: id,
+        name: id,
+        email: "guide-video@gamatfx.internal",
+        phone: "deleted",
+        message: "deleted",
+        notes: JSON.stringify({ id }),
+        status: "deleted",
+      };
+      const { error: insErr } = await supabase.from("service_enquiries").insert(tombstone);
+      if (insErr) {
+        await fetch(`${supabaseUrl}/rest/v1/service_enquiries`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify(tombstone),
+        });
+      }
+    }
     return { ok: true };
   } catch {
     return { ok: false };

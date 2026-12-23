@@ -26,8 +26,15 @@ export default function GuideVideoGrid({
         setVideos(all.filter((v) => v.audience === audience));
       }
     });
+    const onUpdated = () => {
+      if (mounted) {
+        setVideos(getGuideVideosLocal().filter((v) => v.audience === audience));
+      }
+    };
+    window.addEventListener("gamat:guide-videos-updated", onUpdated);
     return () => {
       mounted = false;
+      window.removeEventListener("gamat:guide-videos-updated", onUpdated);
     };
   }, [audience]);
 
